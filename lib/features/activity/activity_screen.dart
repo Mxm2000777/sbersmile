@@ -200,24 +200,45 @@ class _AchievementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => context.push(Routes.achievement(a.id), extra: a),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+      child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color:
-                a.unlocked ? AppColors.accentGreenMuted : AppColors.border,
+            color: a.unlocked ? AppColors.accentGreenMuted : AppColors.border,
             width: a.unlocked ? 1.5 : 1,
           ),
+          boxShadow: [
+            if (a.unlocked)
+              BoxShadow(
+                color: AppColors.accentGreen.withValues(alpha: 0.12),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Opacity(
-              opacity: a.unlocked ? 1.0 : 0.3,
-              child: Text(a.emoji, style: const TextStyle(fontSize: 36)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Opacity(
+                  opacity: a.unlocked ? 1.0 : 0.25,
+                  child: Text(a.emoji, style: const TextStyle(fontSize: 36)),
+                ),
+                if (a.unlocked)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentGreen.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.check_rounded,
+                        color: AppColors.accentGreen, size: 12),
+                  ),
+              ],
             ),
             const Spacer(),
             Text(
@@ -228,21 +249,35 @@ class _AchievementCard extends StatelessWidget {
                     : AppColors.textSecondary,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
+                height: 1.3,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 8),
             if (!a.unlocked && a.progress > 0) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: a.progress,
-                  backgroundColor: AppColors.border,
-                  valueColor: const AlwaysStoppedAnimation(
-                      AppColors.accentGreenBright),
-                  minHeight: 4,
-                ),
+              Stack(
+                children: [
+                  Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  FractionallySizedBox(
+                    widthFactor: a.progress,
+                    child: Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppColors.accentGreenBright, Color(0xFF5AE87A)],
+                        ),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 4),
               Text(
@@ -250,14 +285,15 @@ class _AchievementCard extends StatelessWidget {
                 style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 11,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ] else if (a.unlocked)
               Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded,
+                  const Icon(Icons.bolt_rounded,
                       color: AppColors.accentGreen, size: 14),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 3),
                   Text(
                     '+${a.xpReward} XP',
                     style: const TextStyle(
@@ -356,11 +392,19 @@ class _ChallengeCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color:
-                c.completed ? AppColors.accentGreenMuted : AppColors.border,
+            color: c.completed ? AppColors.accentGreenMuted : AppColors.border,
+            width: c.completed ? 1.5 : 1,
           ),
+          boxShadow: [
+            if (c.completed)
+              BoxShadow(
+                color: AppColors.accentGreen.withValues(alpha: 0.1),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+          ],
         ),
         child: Row(
           children: [
@@ -375,7 +419,7 @@ class _ChallengeCard extends StatelessWidget {
                 child: Text(c.emoji, style: const TextStyle(fontSize: 28)),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,6 +430,7 @@ class _ChallengeCard extends StatelessWidget {
                       color: AppColors.textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
+                      height: 1.2,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -398,19 +443,31 @@ class _ChallengeCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: c.progress,
-                      backgroundColor: AppColors.border,
-                      valueColor: AlwaysStoppedAnimation(
-                        c.completed
-                            ? AppColors.accentGreen
-                            : AppColors.accentGreenBright,
+                  const SizedBox(height: 10),
+                  Stack(
+                    children: [
+                      Container(
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
                       ),
-                      minHeight: 5,
-                    ),
+                      FractionallySizedBox(
+                        widthFactor: c.progress,
+                        child: Container(
+                          height: 5,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: c.completed
+                                  ? [AppColors.accentGreen, AppColors.accentGreenBright]
+                                  : [AppColors.accentGreenBright, const Color(0xFF5AE87A)],
+                            ),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -424,19 +481,34 @@ class _ChallengeCard extends StatelessWidget {
                   style: const TextStyle(
                     color: AppColors.accentGreenBright,
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 if (c.completed)
-                  const Icon(Icons.check_circle_rounded,
-                      color: AppColors.accentGreen, size: 18)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentGreen.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.check_rounded,
+                        color: AppColors.accentGreen, size: 14),
+                  )
                 else
-                  Text(
-                    '${c.daysLeft}д',
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${c.daysLeft}д',
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
               ],

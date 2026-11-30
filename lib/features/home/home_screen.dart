@@ -192,76 +192,146 @@ class _LevelCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => context.go(Routes.levelDetails),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1A3A25), Color(0xFF0E2018)],
+            colors: [Color(0xFF1E4D2B), Color(0xFF0D2919)],
+            stops: [0.0, 1.0],
           ),
-          border: Border.all(color: AppColors.accentGreenMuted, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.accentGreen.withValues(alpha: 0.2),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentGreen,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'Уровень ${profile.level}',
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentGreen.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.accentGreen.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: AppColors.accentGreenBright,
+                          shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textMuted, size: 20),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${profile.xp} XP',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
+                      const SizedBox(width: 6),
+                      Text(
+                        'Уровень ${profile.level}',
+                        style: const TextStyle(
+                          color: AppColors.accentGreenBright,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const Spacer(),
+                Icon(
+                  Icons.trending_up_rounded,
+                  color: AppColors.accentGreen.withValues(alpha: 0.6),
+                  size: 20,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
                 Text(
-                  'до уровня ${profile.level + 1}: ${profile.xpToNextLevel - profile.xp} XP',
+                  '${profile.xp}',
                   style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
+                    color: AppColors.textPrimary,
+                    fontSize: 40,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                    letterSpacing: -1,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    'XP',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '+${profile.xpToNextLevel - profile.xp}',
+                  style: TextStyle(
+                    color: AppColors.textPrimary.withValues(alpha: 0.5),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Stack(
+              children: [
+                Container(
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A1F13),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                FractionallySizedBox(
+                  widthFactor: profile.levelProgress,
+                  child: Container(
+                    height: 10,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          AppColors.accentGreen,
+                          AppColors.accentGreenBright,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.accentGreenBright.withValues(alpha: 0.5),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: profile.levelProgress,
-                backgroundColor: AppColors.border,
-                valueColor:
-                    const AlwaysStoppedAnimation(AppColors.accentGreenBright),
-                minHeight: 8,
+            Text(
+              '${(profile.levelProgress * 100).round()}% до следующего уровня',
+              style: TextStyle(
+                color: AppColors.textPrimary.withValues(alpha: 0.6),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -282,46 +352,86 @@ class _StreakCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => context.go(Routes.streakDetails),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF2A1800), Color(0xFF1A0E00)],
+          ),
+          border: Border.all(
+            color: const Color(0xFF5A3A00).withValues(alpha: 0.6),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFFF6B00).withValues(alpha: 0.08),
+              blurRadius: 20,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Row(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFF2A1A00),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF5A3A00)),
-              ),
-              child: const Center(
-                child: Text('🔥', style: TextStyle(fontSize: 26)),
-              ),
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3A2000),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFF6B00).withValues(alpha: 0.2),
+                        blurRadius: 16,
+                      ),
+                    ],
+                  ),
+                ),
+                const Text('🔥', style: TextStyle(fontSize: 28)),
+              ],
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${streak.currentStreak} дней подряд',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        '${streak.currentStreak}',
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          height: 1,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'дней подряд',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     streak.paidToday
-                        ? 'Сегодня уже оплачено ✓'
-                        : 'Оплати сегодня, чтобы не прервать серию',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
+                        ? '✓ Сегодня оплачено'
+                        : 'Оплати сегодня, чтобы не прервать',
+                    style: TextStyle(
+                      color: streak.paidToday
+                          ? AppColors.accentGreen
+                          : AppColors.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -329,24 +439,32 @@ class _StreakCard extends StatelessWidget {
             ),
             if (streak.rewardAvailable)
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.accentGreen,
-                  borderRadius: BorderRadius.circular(8),
+                  gradient: const LinearGradient(
+                    colors: [AppColors.accentGreen, AppColors.accentGreenBright],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.accentGreen.withValues(alpha: 0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: const Text(
                   'Забрать',
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               )
             else
-              const Icon(Icons.chevron_right_rounded,
-                  color: AppColors.textMuted, size: 20),
+              Icon(Icons.chevron_right_rounded,
+                  color: AppColors.textMuted.withValues(alpha: 0.5), size: 20),
           ],
         ),
       ),
@@ -413,16 +531,25 @@ class _ChallengesStrip extends StatelessWidget {
           return GestureDetector(
             onTap: () => context.go(Routes.challenge(c.id)),
             child: Container(
-              width: 180,
+              width: 172,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.surfaceRaised,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: c.completed
                       ? AppColors.accentGreenMuted
                       : AppColors.border,
+                  width: c.completed ? 1.5 : 1,
                 ),
+                boxShadow: [
+                  if (c.completed)
+                    BoxShadow(
+                      color: AppColors.accentGreen.withValues(alpha: 0.1),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,16 +557,32 @@ class _ChallengesStrip extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(c.emoji, style: const TextStyle(fontSize: 28)),
+                      Text(c.emoji, style: const TextStyle(fontSize: 30)),
                       if (c.completed)
-                        const Icon(Icons.check_circle_rounded,
-                            color: AppColors.accentGreen, size: 18)
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentGreen.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.check_rounded,
+                              color: AppColors.accentGreen, size: 12),
+                        )
                       else
-                        Text(
-                          '${c.daysLeft}д',
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${c.daysLeft}д',
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                     ],
@@ -451,31 +594,44 @@ class _ChallengesStrip extends StatelessWidget {
                       color: AppColors.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
+                      height: 1.3,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: c.progress,
-                      backgroundColor: AppColors.border,
-                      valueColor: AlwaysStoppedAnimation(
-                        c.completed
-                            ? AppColors.accentGreen
-                            : AppColors.accentGreenBright,
+                  const SizedBox(height: 10),
+                  Stack(
+                    children: [
+                      Container(
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
                       ),
-                      minHeight: 4,
-                    ),
+                      FractionallySizedBox(
+                        widthFactor: c.progress,
+                        child: Container(
+                          height: 5,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: c.completed
+                                  ? [AppColors.accentGreen, AppColors.accentGreenBright]
+                                  : [AppColors.accentGreenBright, const Color(0xFF5AE87A)],
+                            ),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     '+${c.xpReward} XP',
                     style: const TextStyle(
                       color: AppColors.accentGreenBright,
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -509,25 +665,34 @@ class _AchievementsStrip extends StatelessWidget {
             onTap: () => context.go(Routes.achievement(a.id)),
             child: Container(
               width: 100,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: AppColors.surfaceRaised,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: a.unlocked
                       ? AppColors.accentGreenMuted
                       : AppColors.border,
+                  width: a.unlocked ? 1.5 : 1,
                 ),
+                boxShadow: [
+                  if (a.unlocked)
+                    BoxShadow(
+                      color: AppColors.accentGreen.withValues(alpha: 0.12),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                ],
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Opacity(
-                    opacity: a.unlocked ? 1.0 : 0.35,
+                    opacity: a.unlocked ? 1.0 : 0.25,
                     child: Text(a.emoji,
                         style: const TextStyle(fontSize: 32)),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     a.title,
                     textAlign: TextAlign.center,
@@ -536,7 +701,10 @@ class _AchievementsStrip extends StatelessWidget {
                           ? AppColors.textPrimary
                           : AppColors.textMuted,
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: a.unlocked
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      height: 1.3,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
