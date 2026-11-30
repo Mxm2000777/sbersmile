@@ -1,8 +1,8 @@
 package main
 
 import (
-	"boilerplate/database"
-	"boilerplate/handlers"
+	"sbersmile/database"
+	"sbersmile/handlers"
 
 	"flag"
 	"log"

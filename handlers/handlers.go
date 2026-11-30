@@ -1,8 +1,8 @@
 package handlers
 
 import (
-	"boilerplate/database"
-	"boilerplate/models"
+	"sbersmile/database"
+	"sbersmile/models"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/utils/v2"

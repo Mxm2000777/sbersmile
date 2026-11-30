@@ -1,4 +1,4 @@
-module boilerplate
+module sbersmile
 
 go 1.26.0
 

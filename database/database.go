@@ -1,7 +1,7 @@
 package database
 
 import (
-	"boilerplate/models"
+	"sbersmile/models"
 	"fmt"
 	"sync"
 )
