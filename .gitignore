@@ -61,8 +61,6 @@ secrets/
 credentials.json
 service-account.json
 
-# Local configuration
-.claude/settings.local.json
-
-# Local Claude Code agents
-.claude/agents/
+# Claude Code — never commit
+.claude/
+CLAUDE.md
