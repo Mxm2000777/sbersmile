@@ -23,6 +23,25 @@ abstract final class AppColors {
 }
 
 abstract final class AppTheme {
+  static ThemeData get light => ThemeData(
+    brightness: Brightness.light,
+    scaffoldBackgroundColor: HomeColors.background,
+    colorScheme: ColorScheme.fromSeed(seedColor: HomeColors.sberGreen),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: HomeColors.background,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: true,
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+    ),
+  );
+
   static ThemeData get dark => ThemeData(
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.background,

@@ -129,6 +129,10 @@ class _HomePageState extends State<HomePage> {
         children: [
           HomeHeader(
             name: d.profile.name,
+            onAccountTap: () async {
+              await context.push(Routes.account);
+              if (mounted) await _load();
+            },
             hasUnreadNotifications: true,
             onNotificationTap: () {
               ScaffoldMessenger.of(context).showSnackBar(

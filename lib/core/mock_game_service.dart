@@ -2,6 +2,7 @@ import 'game_service.dart';
 import 'models.dart';
 
 class MockGameService implements GameService {
+  AccountData? _account;
   bool _paymentXpCollected = false;
   bool _streakRewardClaimed = false;
   final DateTime _today = DateTime.now();
@@ -35,7 +36,7 @@ class MockGameService implements GameService {
 
   UserProfile get _profile => UserProfile(
     id: 'mock-user-1',
-    name: 'Алексей',
+    name: _account?.name ?? 'Алексей',
     level: _xp >= 600 ? 4 : 3,
     xp: _xp,
     xpToNextLevel: _xp >= 600 ? 1000 : 600,
@@ -48,6 +49,24 @@ class MockGameService implements GameService {
   Future<UserProfile> getProfile() async {
     await _delay();
     return _profile;
+  }
+
+  @override
+  Future<AccountData?> getAccount() async {
+    await _delay();
+    return _account;
+  }
+
+  @override
+  Future<AccountData> saveAccount({
+    required String name,
+    required String email,
+  }) async {
+    final error =
+        AccountData.validateName(name) ?? AccountData.validateEmail(email);
+    if (error != null) throw ArgumentError(error);
+    await _delay();
+    return _account = AccountData(name: name.trim(), email: email.trim());
   }
 
   @override

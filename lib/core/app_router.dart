@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../widgets/app_shell.dart';
 import '../pages/home_page.dart';
+import '../pages/account_page.dart';
+import '../pages/account_form_page.dart';
 import '../pages/level_page.dart';
 import '../pages/level_up_page.dart';
 import '../pages/streak_page.dart';
@@ -21,6 +23,14 @@ final appRouter = GoRouter(
   initialLocation: Routes.home,
   routes: [
     GoRoute(path: Routes.splash, redirect: (context, state) => Routes.home),
+    GoRoute(
+      path: Routes.account,
+      builder: (context, state) => const AccountPage(),
+    ),
+    GoRoute(
+      path: Routes.accountEdit,
+      builder: (context, state) => const AccountFormPage(),
+    ),
     GoRoute(
       path: Routes.streakClaimReward,
       redirect: (context, state) =>
@@ -104,6 +114,8 @@ final appRouter = GoRouter(
 abstract final class Routes {
   static const splash = '/splash';
   static const home = '/home';
+  static const account = '/account';
+  static const accountEdit = '/account/edit';
   static const rating = '/rating';
   static const activity = '/activity';
   static const activityAchievements = '/activity/achievements';

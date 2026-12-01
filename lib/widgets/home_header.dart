@@ -6,38 +6,58 @@ class HomeHeader extends StatelessWidget {
   final String name;
   final bool hasUnreadNotifications;
   final VoidCallback onNotificationTap;
+  final VoidCallback onAccountTap;
 
   const HomeHeader({
     super.key,
     required this.name,
     required this.hasUnreadNotifications,
     required this.onNotificationTap,
+    required this.onAccountTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'А';
+    final initial = name.trim().isNotEmpty
+        ? name.trim().characters.first.toUpperCase()
+        : 'А';
 
     return Row(
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: [HomeColors.sberGreenBright, HomeColors.sberGreenDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Center(
-            child: Text(
-              initial,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+        Tooltip(
+          message: 'Аккаунт',
+          child: Semantics(
+            label: 'Аккаунт',
+            button: true,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onAccountTap,
+              child: ExcludeSemantics(
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [
+                        HomeColors.sberGreenBright,
+                        HomeColors.sberGreenDark,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      initial,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

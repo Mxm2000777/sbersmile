@@ -7,6 +7,11 @@ abstract class GameService {
   static GameService instance = MockGameService();
 
   Future<UserProfile> getProfile();
+  Future<AccountData?> getAccount();
+  Future<AccountData> saveAccount({
+    required String name,
+    required String email,
+  });
   Future<LevelUpResult?> collectPaymentXp();
   Future<StreakData> getStreak();
   Future<List<Achievement>> getAchievements();

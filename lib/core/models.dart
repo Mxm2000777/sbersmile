@@ -1,6 +1,30 @@
 // Data models — shared between mock service and future backend service.
 // When the backend is ready, implement [GameService] and swap the injection point in main.dart.
 
+class AccountData {
+  final String name;
+  final String email;
+
+  const AccountData({required this.name, required this.email});
+
+  static String? validateName(String? value) {
+    final name = value?.trim() ?? '';
+    if (name.isEmpty) return 'Введите имя';
+    if (name.runes.length > 50) return 'Не больше 50 символов';
+    return null;
+  }
+
+  static String? validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'Введите email';
+    if (email.length > 254 ||
+        !RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$').hasMatch(email)) {
+      return 'Введите email в формате name@example.ru';
+    }
+    return null;
+  }
+}
+
 class UserProfile {
   final String id;
   final String name;
