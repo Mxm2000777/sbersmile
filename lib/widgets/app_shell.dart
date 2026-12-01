@@ -36,6 +36,7 @@ class AppShell extends StatelessWidget {
   ];
 
   int _currentIndex(String location) {
+    if (location.startsWith('/achievements/')) return 1;
     for (var i = _tabs.length - 1; i >= 0; i--) {
       if (location.startsWith(_tabs[i].route)) return i;
     }

@@ -5,6 +5,8 @@ class MockGameService implements GameService {
   AccountData? _account;
   bool _paymentXpCollected = false;
   bool _streakRewardClaimed = false;
+  int _achievementXp = 0;
+  final List<Reward> _achievementRewards = [];
   final DateTime _today = DateTime.now();
 
   static const _streakReward = Reward(
@@ -20,7 +22,10 @@ class MockGameService implements GameService {
   );
 
   int get _xp =>
-      450 + (_paymentXpCollected ? 150 : 0) + (_streakRewardClaimed ? 100 : 0);
+      450 +
+      (_paymentXpCollected ? 150 : 0) +
+      (_streakRewardClaimed ? 100 : 0) +
+      _achievementXp;
 
   static const _levelReward = Reward(
     id: 'rw-level-4',
@@ -37,7 +42,11 @@ class MockGameService implements GameService {
   UserProfile get _profile => UserProfile(
     id: 'mock-user-1',
     name: _account?.name ?? 'Алексей',
-    level: _xp >= 600 ? 4 : 3,
+    level: _xp >= 1000
+        ? 5
+        : _xp >= 600
+        ? 4
+        : 3,
     xp: _xp,
     xpToNextLevel: _xp >= 600 ? 1000 : 600,
     totalPayments: _paymentXpCollected ? 45 : 42,
@@ -75,6 +84,7 @@ class MockGameService implements GameService {
     if (_paymentXpCollected) return null;
     // Demo: three recent payments, 50 XP each. XP is cumulative.
     _paymentXpCollected = true;
+    _advancePaymentAchievements(3);
     return LevelUpResult(
       profile: _profile,
       xpGained: 150,
@@ -109,44 +119,199 @@ class MockGameService implements GameService {
   @override
   Future<List<Achievement>> getAchievements() async {
     await _delay();
-    return [
-      const Achievement(
-        id: 'first-smile',
-        title: 'Первая улыбка',
-        description: 'Оплати улыбкой впервые',
-        emoji: '😊',
-        unlocked: true,
-        progress: 1.0,
-        xpReward: 100,
-      ),
-      const Achievement(
-        id: 'week-streak',
-        title: 'Неделя подряд',
-        description: '7 дней без пропусков',
-        emoji: '🔥',
-        unlocked: false,
-        progress: 0.71,
-        xpReward: 200,
-      ),
-      const Achievement(
-        id: 'ten-payments',
-        title: '10 оплат',
-        description: 'Заплати улыбкой 10 раз',
-        emoji: '💫',
-        unlocked: true,
-        progress: 1.0,
-        xpReward: 150,
-      ),
-      const Achievement(
-        id: 'big-spender',
-        title: 'Крупная покупка',
-        description: 'Оплати покупку от 5 000 ₽',
-        emoji: '🏆',
-        unlocked: false,
-        progress: 0.0,
-        xpReward: 300,
-      ),
-    ];
+    return List.unmodifiable(_achievements);
+  }
+
+  late final List<Achievement> _achievements = [
+    _achievement(
+      'first-smile',
+      'Первая улыбка',
+      'Первая оплата улыбкой',
+      'smile',
+      1,
+      1,
+      claimed: true,
+    ),
+    _achievement(
+      'first-five',
+      'Первые пять',
+      '5 оплат улыбкой',
+      'star',
+      5,
+      5,
+      claimed: true,
+    ),
+    _achievement(
+      'ten-payments',
+      'Десять улыбок',
+      '10 оплат улыбкой',
+      'bolt',
+      7,
+      10,
+      details: 'Оплатите улыбкой 10 покупок в магазине, кафе или на кассе самообслуживания',
+      condition: '10 оплат улыбкой, любые суммы',
+      reward: '30 дней музыки',
+    ),
+    _achievement(
+      'week-streak',
+      'Серия',
+      '7 дней подряд',
+      'fire',
+      7,
+      7,
+      claimed: true,
+      xp: 200,
+    ),
+    _achievement(
+      'missionary',
+      'Миссионер',
+      'Выполни 5 челленджей',
+      'flag',
+      2,
+      5,
+    ),
+    _achievement(
+      'fifty-payments',
+      'Полтинник',
+      '50 оплат улыбкой',
+      'crown',
+      23,
+      50,
+      xp: 300,
+    ),
+    _achievement(
+      'early-bird',
+      'Ранняя пташка',
+      'Оплата улыбкой до 9:00',
+      'clock',
+      0,
+      1,
+    ),
+    _achievement(
+      'gourmet',
+      'Гурман',
+      '3 оплаты в кафе за неделю',
+      'cart',
+      0,
+      3,
+    ),
+    _achievement(
+      'explorer',
+      'Исследователь',
+      'Оплаты в 3 разных местах',
+      'map',
+      3,
+      3,
+      claimed: true,
+    ),
+    _achievement(
+      'loyal',
+      'С нами месяц',
+      '30 дней со СберУлыбкой',
+      'calendar',
+      30,
+      30,
+      claimed: true,
+    ),
+    _achievement(
+      'hundred-payments',
+      'Сотня улыбок',
+      '100 оплат улыбкой',
+      'star',
+      0,
+      100,
+      xp: 300,
+    ),
+    _achievement(
+      'big-spender',
+      'Крупная покупка',
+      'Покупка от 5 000 ₽',
+      'cart',
+      0,
+      1,
+      xp: 300,
+    ),
+    _achievement(
+      'weekend',
+      'Выходные с улыбкой',
+      'Оплаты в субботу и воскресенье',
+      'calendar',
+      0,
+      2,
+    ),
+    _achievement(
+      'two-weeks',
+      'Две недели подряд',
+      '14 дней без пропусков',
+      'fire',
+      0,
+      14,
+      xp: 200,
+    ),
+    _achievement(
+      'ten-challenges',
+      'Покоритель задач',
+      'Выполни 10 челленджей',
+      'flag',
+      0,
+      10,
+      xp: 200,
+    ),
+    _achievement(
+      'night-owl',
+      'Сова',
+      'Оплата улыбкой после 21:00',
+      'clock',
+      0,
+      1,
+    ),
+  ];
+
+  Achievement _achievement(
+    String id,
+    String title,
+    String description,
+    String category,
+    int current,
+    int target, {
+    bool claimed = false,
+    int xp = 100,
+    String details = '',
+    String condition = '',
+    String reward = '',
+  }) => Achievement(
+    id: id,
+    title: title,
+    description: description,
+    emoji: '🏅',
+    unlocked: current >= target,
+    progress: current / target,
+    xpReward: xp,
+    current: current,
+    target: target,
+    category: category,
+    condition: condition.isEmpty ? description : condition,
+    details: details.isEmpty ? description : details,
+    rewardTitle: reward,
+    claimedAt: claimed
+        ? DateTime(_today.year, _today.month, _today.day - 3)
+        : null,
+  );
+
+  void _advancePaymentAchievements(int count) {
+    const paymentIds = {
+      'first-smile',
+      'first-five',
+      'ten-payments',
+      'fifty-payments',
+      'hundred-payments',
+    };
+    for (var i = 0; i < _achievements.length; i++) {
+      final a = _achievements[i];
+      if (paymentIds.contains(a.id)) {
+        _achievements[i] = a.withProgress(a.current + count);
+      }
+    }
   }
 
   @override
@@ -191,6 +356,7 @@ class MockGameService implements GameService {
   Future<List<Reward>> getRewards() async {
     await _delay();
     return [
+      ..._achievementRewards,
       if (_streakRewardClaimed) _streakReward,
       if (_paymentXpCollected) _levelReward,
       const Reward(
@@ -268,7 +434,32 @@ class MockGameService implements GameService {
   }
 
   @override
-  Future<void> claimAchievement(String id) async => _delay();
+  Future<Achievement?> claimAchievement(String id) async {
+    await _delay();
+    final index = _achievements.indexWhere((a) => a.id == id);
+    if (index < 0) throw StateError('Достижение не найдено');
+    final a = _achievements[index];
+    if (a.claimed) return null;
+    if (!a.unlocked) throw StateError('Условие ещё не выполнено');
+    final claimed = a.withProgress(a.target, receivedAt: DateTime.now());
+    _achievements[index] = claimed;
+    _achievementXp += a.xpReward;
+    if (a.rewardTitle.isNotEmpty) {
+      _achievementRewards.add(
+        Reward(
+          id: 'achievement-${a.id}',
+          title: a.rewardTitle,
+          brand: 'Звук',
+          description:
+              'Награда за достижение «${a.title}». Демонстрационный промокод, не действует в сервисе.',
+          pointsCost: 0,
+          emoji: '🎵',
+          claimed: true,
+        ),
+      );
+    }
+    return claimed;
+  }
 
   @override
   Future<void> completeChallenge(String id) async => _delay();

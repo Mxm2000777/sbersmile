@@ -174,12 +174,13 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: HomeAchievementCard(
                   achievement: featuredAchievement,
-                  onTap: () {
+                  onTap: () async {
                     if (featuredAchievement != null) {
-                      context.push(
+                      await context.push(
                         Routes.achievement(featuredAchievement.id),
                         extra: featuredAchievement,
                       );
+                      if (mounted) await _load();
                     } else {
                       context.go(Routes.activity);
                     }

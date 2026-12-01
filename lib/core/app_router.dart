@@ -12,6 +12,7 @@ import '../pages/streak_checkpoint_page.dart';
 import '../pages/activity_page.dart';
 import '../pages/rating_page.dart';
 import '../pages/rewards_page.dart';
+import '../pages/reward_detail_page.dart';
 import '../pages/achievement_detail_page.dart';
 import '../pages/achievement_claim_page.dart';
 import '../pages/challenge_detail_page.dart';
@@ -45,20 +46,22 @@ final appRouter = GoRouter(
       builder: (context, state) =>
           LevelUpPage(result: state.extra as LevelUpResult),
     ),
-    // Achievement detail — outside shell (full-screen push)
-    GoRoute(
-      path: '/achievements/:id',
-      pageBuilder: (context, state) {
-        final a = state.extra as Achievement;
-        return MaterialPage(child: AchievementDetailPage(achievement: a));
-      },
-    ),
     GoRoute(
       path: '/achievements/:id/claim',
+      redirect: (context, state) =>
+          state.extra is Achievement && (state.extra as Achievement).claimed
+          ? null
+          : Routes.achievement(state.pathParameters['id']!),
       pageBuilder: (context, state) {
         final a = state.extra as Achievement;
         return MaterialPage(child: AchievementClaimPage(achievement: a));
       },
+    ),
+    // Open above both the full-screen celebration and regular shell pages.
+    GoRoute(
+      path: '/rewards/:id',
+      builder: (context, state) =>
+          AppShell(child: RewardDetailPage(id: state.pathParameters['id']!)),
     ),
     // Challenge detail — outside shell
     GoRoute(
@@ -95,6 +98,11 @@ final appRouter = GoRouter(
           path: Routes.activity,
           pageBuilder: (context, state) =>
               const NoTransitionPage(child: ActivityPage()),
+        ),
+        GoRoute(
+          path: '/achievements/:id',
+          builder: (context, state) =>
+              AchievementDetailPage(id: state.pathParameters['id']!),
         ),
         GoRoute(
           path: Routes.rating,

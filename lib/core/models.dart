@@ -115,6 +115,13 @@ class Achievement {
   final bool unlocked;
   final double progress;
   final int xpReward;
+  final int current;
+  final int target;
+  final String condition;
+  final String details;
+  final String rewardTitle;
+  final String category;
+  final DateTime? claimedAt;
 
   const Achievement({
     required this.id,
@@ -124,7 +131,37 @@ class Achievement {
     required this.unlocked,
     required this.progress,
     required this.xpReward,
+    this.current = 0,
+    this.target = 1,
+    this.condition = '',
+    this.details = '',
+    this.rewardTitle = '',
+    this.category = 'smile',
+    this.claimedAt,
   });
+
+  bool get claimed => claimedAt != null;
+  bool get canClaim => unlocked && !claimed;
+  bool get locked => !unlocked && progress <= 0;
+  String get rewardSummary =>
+      '+$xpReward XP${rewardTitle.isEmpty ? "" : " и $rewardTitle"}';
+
+  Achievement withProgress(int value, {DateTime? receivedAt}) => Achievement(
+    id: id,
+    title: title,
+    description: description,
+    emoji: emoji,
+    unlocked: value >= target,
+    progress: target <= 0 ? 1 : (value / target).clamp(0.0, 1.0),
+    xpReward: xpReward,
+    current: value.clamp(0, target),
+    target: target,
+    condition: condition,
+    details: details,
+    rewardTitle: rewardTitle,
+    category: category,
+    claimedAt: receivedAt ?? claimedAt,
+  );
 }
 
 class Challenge {

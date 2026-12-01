@@ -19,7 +19,7 @@ abstract class GameService {
   Future<List<Reward>> getRewards();
   Future<List<LeaderboardEntry>> getLeaderboard();
   Future<StreakRewardResult?> claimStreakReward();
-  Future<void> claimAchievement(String id);
+  Future<Achievement?> claimAchievement(String id);
   Future<void> completeChallenge(String id);
   Future<String> claimRewardPromocode(String id);
 }
