@@ -151,6 +151,34 @@ class _HomePageState extends State<HomePage> {
             },
           ),
           const SizedBox(height: 14),
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              onTap: () => context.push(Routes.storesMap),
+              leading: const Icon(
+                Icons.map_outlined,
+                color: HomeColors.sberGreen,
+              ),
+              title: const Text(
+                'Где платить улыбкой',
+                style: TextStyle(
+                  color: HomeColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: const Text(
+                'Магазины Якутска на карте 2ГИС',
+                style: TextStyle(color: HomeColors.textSecondary),
+              ),
+              trailing: const Icon(
+                Icons.chevron_right,
+                color: HomeColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           HomeLevelCard(
             profile: d.profile,
             onTap: () async {

@@ -173,6 +173,8 @@ class Challenge {
   final int xpReward;
   final DateTime expiresAt;
   final bool completed;
+  final bool expired;
+  final String rewardTitle;
 
   const Challenge({
     required this.id,
@@ -183,6 +185,8 @@ class Challenge {
     required this.xpReward,
     required this.expiresAt,
     required this.completed,
+    this.expired = false,
+    this.rewardTitle = '',
   });
 
   int get daysLeft => expiresAt.difference(DateTime.now()).inDays.clamp(0, 999);

@@ -24,43 +24,30 @@ class _ActivityChallengesState extends State<ActivityChallenges> {
   late Future<List<Challenge>> _future = GameService.instance.getChallenges();
 
   Future<void> _refresh() async {
-    final future = GameService.instance.getChallenges();
+    final f = GameService.instance.getChallenges();
     setState(() {
-      _future = future;
+      _future = f;
     });
     try {
-      await future;
+      await f;
     } catch (_) {
-      /* FutureBuilder displays the error. */
+      // FutureBuilder displays the error and retry action.
     }
   }
 
   @override
   Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Wrap(
-          spacing: 8,
-          children: [
-            for (var i = 0; i < 3; i++)
-              ChoiceChip(
-                label: Text(['Активные', 'Доступные', 'Завершённые'][i]),
-                selected: widget.filter == i,
-                showCheckmark: false,
-                onSelected: (_) => widget.onFilterChanged(i),
-              ),
-          ],
-        ),
-      ),
+      _FilterChips(filter: widget.filter, onChanged: widget.onFilterChanged),
       Expanded(
         child: FutureBuilder<List<Challenge>>(
           future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (snapshot.hasError) {
+            if (snap.hasError) {
               return Center(
                 child: TextButton(
                   onPressed: _refresh,
@@ -68,33 +55,51 @@ class _ActivityChallengesState extends State<ActivityChallenges> {
                 ),
               );
             }
-            final items = snapshot.requireData
+            final all = snap.requireData;
+            final items = all
                 .where(
                   (c) => switch (widget.filter) {
-                    0 => !c.completed && c.progress > 0,
-                    1 => !c.completed && c.progress == 0,
-                    _ => c.completed,
+                    0 => c.progress > 0 && !c.completed && !c.expired,
+                    1 => c.progress == 0 && !c.completed && !c.expired,
+                    _ => c.completed || c.expired,
                   },
                 )
                 .toList();
+            final availableCount = all
+                .where((c) => c.progress == 0 && !c.completed && !c.expired)
+                .length;
+
             return RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
+                  // Featured card — only on "Available" tab
+                  if (widget.filter == 1 && items.isNotEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: _FeaturedChallenge(),
+                    ),
                   if (items.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(24),
                       child: Text(
                         'Здесь пока нет челленджей',
                         textAlign: TextAlign.center,
+                        style: TextStyle(color: HomeColors.textSecondary),
                       ),
                     ),
                   for (final c in items)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: _ChallengeCard(c: c),
+                      child: _ChallengeCard(c: c, onChanged: _refresh),
+                    ),
+                  // "More available" banner — only on "Active" tab
+                  if (widget.filter == 0 && availableCount > 0)
+                    _MoreAvailableBanner(
+                      count: availableCount,
+                      onTap: () => widget.onFilterChanged(1),
                     ),
                 ],
               ),
@@ -106,156 +111,427 @@ class _ActivityChallengesState extends State<ActivityChallenges> {
   );
 }
 
+class _FilterChips extends StatelessWidget {
+  final int filter;
+  final ValueChanged<int> onChanged;
+  const _FilterChips({required this.filter, required this.onChanged});
+
+  static const _tabs = [(1, 'Доступные'), (0, 'Активные'), (2, 'Завершённые')];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final (i, label) in _tabs)
+          ChoiceChip(
+            label: Text(label),
+            selected: filter == i,
+            showCheckmark: false,
+            selectedColor: HomeColors.sberGreen,
+            backgroundColor: Colors.white,
+            side: BorderSide.none,
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            labelStyle: TextStyle(
+              fontSize: 14,
+              color: filter == i ? Colors.white : HomeColors.textPrimary,
+            ),
+            onSelected: (_) => onChanged(i),
+          ),
+      ],
+    ),
+  );
+}
+
+// ─────────────────────────────────────────────────
+// Challenge card
+// ─────────────────────────────────────────────────
+
 class _ChallengeCard extends StatelessWidget {
   final Challenge c;
-  const _ChallengeCard({required this.c});
+  final VoidCallback onChanged;
+  const _ChallengeCard({required this.c, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => context.push(Routes.challenge(c.id), extra: c),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: c.completed
-                ? AppColors.accentGreenMuted
-                : HomeColors.cardMuted,
-            width: c.completed ? 1.5 : 1,
-          ),
-          boxShadow: [
-            if (c.completed)
-              BoxShadow(
-                color: AppColors.accentGreen.withValues(alpha: 0.1),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: HomeColors.background,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Center(
-                child: Text(c.emoji, style: const TextStyle(fontSize: 28)),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
+    final expired = c.expired;
+    final completed = c.completed;
+    final active = !completed && !expired && c.progress > 0;
+    final accent = expired
+        ? const Color(0xFFADB4BC)
+        : completed
+        ? const Color(0xFF20B86A)
+        : widgetColor(c);
+
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: Color(0xFFCFD0D2), width: 2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () async {
+          await context.push<bool>(Routes.challenge(c.id), extra: c);
+          if (context.mounted) onChanged();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    c.title,
-                    style: const TextStyle(
-                      color: HomeColors.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    c.description,
-                    style: const TextStyle(
-                      color: HomeColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 10),
-                  Stack(
-                    children: [
-                      Container(
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: HomeColors.background,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                      ),
-                      FractionallySizedBox(
-                        widthFactor: c.progress,
-                        child: Container(
-                          height: 5,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: c.completed
-                                  ? [
-                                      AppColors.accentGreen,
-                                      AppColors.accentGreenBright,
-                                    ]
-                                  : [
-                                      AppColors.accentGreenBright,
-                                      const Color(0xFF5AE87A),
-                                    ],
-                            ),
-                            borderRadius: BorderRadius.circular(5),
+                  _ChallengeIcon(c: c, accent: accent),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.title,
+                          style: TextStyle(
+                            color: expired ? HomeColors.textSecondary : accent,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          c.description,
+                          style: const TextStyle(
+                            color: Color(0xFF666666),
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                        if (active) ...[
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: c.progress.clamp(0.0, 1.0),
+                              minHeight: 5,
+                              backgroundColor: const Color(0xFFF0F2F5),
+                              valueColor: AlwaysStoppedAnimation<Color>(accent),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: Icon(
+                      Icons.chevron_right,
+                      color: Color(0xFF666666),
+                      size: 20,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '+${c.xpReward} XP',
-                  style: const TextStyle(
-                    color: AppColors.accentGreenBright,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                if (c.completed)
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentGreen.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      color: AppColors.accentGreen,
-                      size: 14,
-                    ),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: HomeColors.background,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '${c.daysLeft}д',
-                      style: const TextStyle(
-                        color: HomeColors.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
+              const SizedBox(height: 10),
+              _CardTags(c: c, accent: accent, active: active),
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+class _ChallengeIcon extends StatelessWidget {
+  final Challenge c;
+  final Color accent;
+  const _ChallengeIcon({required this.c, required this.accent});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 52,
+    height: 52,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: [
+          accent,
+          c.expired || c.completed
+              ? Color.lerp(accent, Colors.white, .4)!
+              : switch (c.id) {
+                  'ch-cafe' => const Color(0xFF38E0C5),
+                  'ch-friday' => const Color(0xFFB994FF),
+                  _ => const Color(0xFF60B2FF),
+                },
+        ],
+      ),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: ExcludeSemantics(
+      child: Center(
+        child: Icon(_challengeIcon(c), color: Colors.white, size: 25),
+      ),
+    ),
+  );
+}
+
+class _CardTags extends StatelessWidget {
+  final Challenge c;
+  final Color accent;
+  final bool active;
+  const _CardTags({
+    required this.c,
+    required this.accent,
+    required this.active,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final expired = c.expired;
+    final completed = c.completed;
+    final progressCount = (c.progress * 5).round();
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        if (active) ...[
+          _Tag(
+            icon: Icons.check_circle_outline,
+            label: '$progressCount из 5',
+            color: HomeColors.textSecondary,
+          ),
+          _Tag(
+            icon: Icons.access_time_outlined,
+            label: 'Осталось ${c.daysLeft} д ${_hoursLeft(c)}',
+            color: HomeColors.textSecondary,
+          ),
+          _Tag(
+            icon: Icons.card_giftcard_outlined,
+            label: '+${c.xpReward} XP',
+            color: const Color(0xFF8759FF),
+          ),
+        ] else if (completed) ...[
+          _Tag(
+            icon: Icons.check_circle_outline,
+            label: 'Выполнен',
+            color: accent,
+          ),
+          _Tag(
+            icon: Icons.card_giftcard_outlined,
+            label: c.xpReward > 0 ? 'Награда получена' : '+120 XP',
+            color: const Color(0xFF8759FF),
+          ),
+        ] else if (expired) ...[
+          _Tag(
+            icon: Icons.access_time_outlined,
+            label: 'Время истекло',
+            color: HomeColors.textSecondary,
+          ),
+          _Tag(
+            label: 'Итог: $progressCount из 5',
+            color: HomeColors.textSecondary,
+          ),
+        ] else ...[
+          // Available
+          _Tag(
+            icon: Icons.access_time_outlined,
+            label: _availableDuration(c),
+            color: HomeColors.textSecondary,
+          ),
+          _Tag(
+            icon: Icons.card_giftcard_outlined,
+            label: c.rewardTitle.isEmpty ? '+${c.xpReward} XP' : c.rewardTitle,
+            color: const Color(0xFF10AF25),
+            backgroundColor: const Color(0xFFF1EBFF),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+String _hoursLeft(Challenge c) {
+  final diff = c.expiresAt.difference(DateTime.now());
+  final h = diff.inHours % 24;
+  return h > 0 ? '$h ч' : '';
+}
+
+String _availableDuration(Challenge c) {
+  final days = (c.expiresAt.difference(DateTime.now()).inSeconds / 86400)
+      .ceil()
+      .clamp(0, 999);
+  final ending = days % 100 >= 11 && days % 100 <= 14
+      ? 'дней'
+      : switch (days % 10) {
+          1 => 'день',
+          2 || 3 || 4 => 'дня',
+          _ => 'дней',
+        };
+  return '$days $ending';
+}
+
+class _Tag extends StatelessWidget {
+  final String label;
+  final Color color;
+  final IconData? icon;
+  final Color? backgroundColor;
+  const _Tag({
+    required this.label,
+    required this.color,
+    this.icon,
+    this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: backgroundColor ?? color.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 3),
+        ],
+        Flexible(
+          child: Text(label, style: TextStyle(color: color, fontSize: 11)),
+        ),
+      ],
+    ),
+  );
+}
+
+// ─────────────────────────────────────────────────
+// "More available" banner
+// ─────────────────────────────────────────────────
+
+class _MoreAvailableBanner extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _MoreAvailableBanner({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF2485F2), Color(0xFF10AEB4)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Ещё $count челленджа ждут вас во\nвкладке «Доступные»',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                height: 1.3,
+              ),
+            ),
+          ),
+          const Icon(Icons.chevron_right, color: Colors.white),
+        ],
+      ),
+    ),
+  );
+}
+
+// ─────────────────────────────────────────────────
+// Featured "Challenge of the week" card
+// ─────────────────────────────────────────────────
+
+class _FeaturedChallenge extends StatelessWidget {
+  const _FeaturedChallenge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: [Color(0xFF12A9B0), Color(0xFF2779EE)],
+      ),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                'Челлендж недели',
+                style: TextStyle(color: Colors.white, fontSize: 11),
+              ),
+              SizedBox(height: 6),
+              Text(
+                'Улыбка на все случаи',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Оплати улыбкой в 3 разных категориях',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 20),
+        Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .2),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.star_border_rounded, color: Colors.white),
+        ),
+      ],
+    ),
+  );
+}
+
+// ─────────────────────────────────────────────────
+// Helpers (shared with challenge_detail_page.dart)
+// ─────────────────────────────────────────────────
+
+Color widgetColor(Challenge c) => switch (c.id) {
+  'ch-cafe' => const Color(0xFF10AF25),
+  'ch-friday' => const Color(0xFF8F59FF),
+  'ch-level' => const Color(0xFF2E80FF),
+  _ => const Color(0xFF3785FF),
+};
+
+IconData _challengeIcon(Challenge c) => switch (c.id) {
+  'ch-cafe' => Icons.shopping_cart_outlined,
+  'ch-friday' => Icons.bolt_outlined,
+  'ch-level' => Icons.rocket_launch_outlined,
+  'ch-lunch' => Icons.access_time,
+  'ch-weekend' => Icons.star_outline_rounded,
+  'ch-cash' => Icons.workspace_premium_outlined,
+  _ => Icons.calendar_month_outlined,
+};

@@ -2,6 +2,7 @@ import 'game_service.dart';
 import 'models.dart';
 
 class MockGameService implements GameService {
+  final Set<String> _joinedChallenges = {};
   AccountData? _account;
   bool _paymentXpCollected = false;
   bool _streakRewardClaimed = false;
@@ -321,8 +322,8 @@ class MockGameService implements GameService {
     return [
       Challenge(
         id: 'ch-3days',
-        title: '3 дня подряд',
-        description: 'Плати улыбкой 3 дня без перерыва',
+        title: 'Неделя улыбок',
+        description: '5 оплат улыбкой за 7 дней',
         emoji: '📅',
         progress: 0.66,
         xpReward: 150,
@@ -331,21 +332,74 @@ class MockGameService implements GameService {
       ),
       Challenge(
         id: 'ch-cafe',
-        title: 'Кофе-улыбка',
-        description: 'Оплати в кофейне улыбкой',
-        emoji: '☕',
-        progress: 0.0,
-        xpReward: 80,
-        expiresAt: now.add(const Duration(days: 5)),
+        title: 'Улыбка на все случаи',
+        description: 'Супермаркет, кафе и транспорт за 10 дней',
+        emoji: '🛒',
+        progress: _joinedChallenges.contains('ch-cafe') ? 0.2 : 0.0,
+        xpReward: 300,
+        rewardTitle: '+300 XP и промокод',
+        expiresAt: now.add(const Duration(days: 10)),
         completed: false,
       ),
       Challenge(
-        id: 'ch-friend',
-        title: 'Позови друга',
-        description: 'Расскажи другу про оплату улыбкой',
-        emoji: '🤝',
-        progress: 1.0,
+        id: 'ch-friday',
+        title: 'Пятница день улыбок',
+        description: '2 оплаты улыбкой в пятницу',
+        emoji: '⚡',
+        progress: 0,
+        xpReward: 80,
+        expiresAt: now.add(const Duration(days: 1)),
+        completed: false,
+      ),
+      Challenge(
+        id: 'ch-level',
+        title: 'Покоритель уровня',
+        description: 'Достигни 5 уровня за 2 недели',
+        emoji: '🚀',
+        progress: 0,
         xpReward: 200,
+        rewardTitle: '2 месяца музыки',
+        expiresAt: now.add(const Duration(days: 14)),
+        completed: false,
+      ),
+      Challenge(
+        id: 'ch-first',
+        title: 'Первые шаги',
+        description: '3 оплаты улыбкой за неделю',
+        emoji: '✓',
+        progress: 1.0,
+        xpReward: 100,
+        expiresAt: now.add(const Duration(days: 10)),
+        completed: true,
+      ),
+      Challenge(
+        id: 'ch-weekend',
+        title: 'Выходные с улыбкой',
+        description: 'Оплати улыбкой в субботу и воскресенье',
+        emoji: '☆',
+        progress: 1,
+        xpReward: 120,
+        expiresAt: now.add(const Duration(days: 10)),
+        completed: true,
+      ),
+      Challenge(
+        id: 'ch-lunch',
+        title: 'Обеденный перерыв',
+        description: '4 оплаты улыбкой с 12 до 15 часов',
+        emoji: '◷',
+        progress: 0.5,
+        xpReward: 100,
+        expiresAt: now.subtract(const Duration(days: 1)),
+        completed: false,
+        expired: true,
+      ),
+      Challenge(
+        id: 'ch-cash',
+        title: 'Кэш больше не нужен',
+        description: '7 оплат улыбкой за 7 дней',
+        emoji: '♕',
+        progress: 1,
+        xpReward: 100,
         expiresAt: now.add(const Duration(days: 10)),
         completed: true,
       ),
@@ -463,6 +517,12 @@ class MockGameService implements GameService {
 
   @override
   Future<void> completeChallenge(String id) async => _delay();
+
+  @override
+  Future<void> joinChallenge(String id) async {
+    await _delay();
+    _joinedChallenges.add(id);
+  }
 
   @override
   Future<String> claimRewardPromocode(String id) async {

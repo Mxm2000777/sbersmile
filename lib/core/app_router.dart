@@ -17,6 +17,7 @@ import '../pages/achievement_detail_page.dart';
 import '../pages/achievement_claim_page.dart';
 import '../pages/challenge_detail_page.dart';
 import '../pages/challenge_complete_page.dart';
+import '../pages/stores_map_page.dart';
 import 'models.dart';
 
 final appRouter = GoRouter(
@@ -24,6 +25,10 @@ final appRouter = GoRouter(
   initialLocation: Routes.home,
   routes: [
     GoRoute(path: Routes.splash, redirect: (context, state) => Routes.home),
+    GoRoute(
+      path: Routes.storesMap,
+      builder: (context, state) => const StoresMapPage(),
+    ),
     GoRoute(
       path: Routes.account,
       builder: (context, state) => const AccountPage(),
@@ -68,7 +73,9 @@ final appRouter = GoRouter(
       path: '/challenges/:id',
       pageBuilder: (context, state) {
         final c = state.extra as Challenge;
-        return MaterialPage(child: ChallengeDetailPage(challenge: c));
+        return MaterialPage(
+          child: AppShell(child: ChallengeDetailPage(challenge: c)),
+        );
       },
     ),
     GoRoute(
@@ -122,6 +129,7 @@ final appRouter = GoRouter(
 abstract final class Routes {
   static const splash = '/splash';
   static const home = '/home';
+  static const storesMap = '/stores-map';
   static const account = '/account';
   static const accountEdit = '/account/edit';
   static const rating = '/rating';

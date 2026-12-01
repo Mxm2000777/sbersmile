@@ -21,5 +21,6 @@ abstract class GameService {
   Future<StreakRewardResult?> claimStreakReward();
   Future<Achievement?> claimAchievement(String id);
   Future<void> completeChallenge(String id);
+  Future<void> joinChallenge(String id);
   Future<String> claimRewardPromocode(String id);
 }

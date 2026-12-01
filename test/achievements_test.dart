@@ -90,8 +90,8 @@ void main() {
       await tester.ensureVisible(find.text('Оплатить'));
       await tester.tap(find.text('Оплатить'));
       await tester.pumpAndSettle();
-      expect(find.text('Кофе-улыбка'), findsOneWidget);
-      expect(find.text('3 дня подряд'), findsNothing);
+      expect(find.text('Улыбка на все случаи'), findsNWidgets(2));
+      expect(find.text('Неделя улыбок'), findsNothing);
       final available = tester.widget<ChoiceChip>(
         find.widgetWithText(ChoiceChip, 'Доступные'),
       );
