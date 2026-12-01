@@ -8,9 +8,9 @@ class MockGameService implements GameService {
     return const UserProfile(
       id: 'mock-user-1',
       name: 'Алексей',
-      level: 7,
-      xp: 340,
-      xpToNextLevel: 500,
+      level: 3,
+      xp: 450,
+      xpToNextLevel: 600,
       totalPayments: 42,
       avatarEmoji: '🧑',
     );
@@ -146,9 +146,24 @@ class MockGameService implements GameService {
   Future<List<LeaderboardEntry>> getLeaderboard() async {
     await _delay();
     return [
-      const LeaderboardEntry(rank: 1, name: 'Мария К.', score: 1840, avatarEmoji: '👩'),
-      const LeaderboardEntry(rank: 2, name: 'Иван П.', score: 1620, avatarEmoji: '👨'),
-      const LeaderboardEntry(rank: 3, name: 'Анна С.', score: 1410, avatarEmoji: '👩'),
+      const LeaderboardEntry(
+        rank: 1,
+        name: 'Мария К.',
+        score: 1840,
+        avatarEmoji: '👩',
+      ),
+      const LeaderboardEntry(
+        rank: 2,
+        name: 'Иван П.',
+        score: 1620,
+        avatarEmoji: '👨',
+      ),
+      const LeaderboardEntry(
+        rank: 3,
+        name: 'Анна С.',
+        score: 1410,
+        avatarEmoji: '👩',
+      ),
       const LeaderboardEntry(
         rank: 14,
         name: 'Алексей (вы)',

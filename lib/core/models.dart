@@ -20,7 +20,19 @@ class UserProfile {
     required this.avatarEmoji,
   });
 
-  double get levelProgress => xp / xpToNextLevel;
+  static const levelNames = [
+    'Новичок',
+    'Любитель',
+    'Исследователь',
+    'Знаток',
+    'Мастер улыбок',
+  ];
+
+  String get levelTitle =>
+      levelNames[(level - 1).clamp(0, levelNames.length - 1)];
+
+  double get levelProgress =>
+      xpToNextLevel <= 0 ? 1.0 : (xp / xpToNextLevel).clamp(0.0, 1.0);
 }
 
 class StreakData {

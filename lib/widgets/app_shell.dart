@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/app_router.dart';
-import '../../core/theme/app_theme.dart';
+import '../core/app_router.dart';
+import '../core/app_theme.dart';
 
 class AppShell extends StatelessWidget {
   final Widget child;
@@ -46,15 +46,19 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
     final currentIndex = _currentIndex(location);
+    final light = location == Routes.levelDetails;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: child,
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
+        decoration: BoxDecoration(
+          color: light ? Colors.white : AppColors.surface,
           border: Border(
-            top: BorderSide(color: AppColors.border, width: 1),
+            top: BorderSide(
+              color: light ? const Color(0xFFE1E4E9) : AppColors.border,
+              width: 1,
+            ),
           ),
         ),
         child: SafeArea(
@@ -69,8 +73,17 @@ class AppShell extends StatelessWidget {
                   child: _NavItem(
                     tab: tab,
                     active: active,
+                    color: light
+                        ? (active
+                              ? HomeColors.sberGreen
+                              : HomeColors.textSecondary)
+                        : (active
+                              ? AppColors.accentGreenBright
+                              : AppColors.textMuted),
                     onTap: () {
-                      if (!active) context.go(tab.route);
+                      if (!active || location != tab.route) {
+                        context.go(tab.route);
+                      }
                     },
                   ),
                 );
@@ -101,11 +114,13 @@ class _NavItem extends StatelessWidget {
   final _TabItem tab;
   final bool active;
   final VoidCallback onTap;
+  final Color color;
 
   const _NavItem({
     required this.tab,
     required this.active,
     required this.onTap,
+    required this.color,
   });
 
   @override
@@ -121,9 +136,7 @@ class _NavItem extends StatelessWidget {
             child: Icon(
               active ? tab.activeIcon : tab.icon,
               key: ValueKey(active),
-              color: active
-                  ? AppColors.accentGreenBright
-                  : AppColors.textMuted,
+              color: color,
               size: 24,
             ),
           ),
@@ -131,12 +144,9 @@ class _NavItem extends StatelessWidget {
           Text(
             tab.label,
             style: TextStyle(
-              color: active
-                  ? AppColors.accentGreenBright
-                  : AppColors.textMuted,
+              color: color,
               fontSize: 10,
-              fontWeight:
-                  active ? FontWeight.w600 : FontWeight.w400,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
         ],

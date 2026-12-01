@@ -1,0 +1,107 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../pages/splash_page.dart';
+import '../widgets/app_shell.dart';
+import '../pages/home_page.dart';
+import '../pages/level_page.dart';
+import '../pages/activity_page.dart';
+import '../pages/rating_page.dart';
+import '../pages/rewards_page.dart';
+import '../pages/achievement_detail_page.dart';
+import '../pages/achievement_claim_page.dart';
+import '../pages/challenge_detail_page.dart';
+import '../pages/challenge_complete_page.dart';
+import 'models.dart';
+
+final appRouter = GoRouter(
+  debugLogDiagnostics: false,
+  initialLocation: Routes.splash,
+  routes: [
+    GoRoute(
+      path: Routes.splash,
+      pageBuilder: (context, state) =>
+          const NoTransitionPage(child: SplashPage()),
+    ),
+    // Achievement detail — outside shell (full-screen push)
+    GoRoute(
+      path: '/achievements/:id',
+      pageBuilder: (context, state) {
+        final a = state.extra as Achievement;
+        return MaterialPage(child: AchievementDetailPage(achievement: a));
+      },
+    ),
+    GoRoute(
+      path: '/achievements/:id/claim',
+      pageBuilder: (context, state) {
+        final a = state.extra as Achievement;
+        return MaterialPage(child: AchievementClaimPage(achievement: a));
+      },
+    ),
+    // Challenge detail — outside shell
+    GoRoute(
+      path: '/challenges/:id',
+      pageBuilder: (context, state) {
+        final c = state.extra as Challenge;
+        return MaterialPage(child: ChallengeDetailPage(challenge: c));
+      },
+    ),
+    GoRoute(
+      path: '/challenges/:id/complete',
+      pageBuilder: (context, state) {
+        final c = state.extra as Challenge;
+        return MaterialPage(child: ChallengeCompletePage(challenge: c));
+      },
+    ),
+    ShellRoute(
+      builder: (context, state, child) => AppShell(child: child),
+      routes: [
+        GoRoute(
+          path: Routes.home,
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: HomePage()),
+        ),
+        GoRoute(
+          path: Routes.levelDetails,
+          builder: (context, state) => const LevelPage(),
+        ),
+        GoRoute(
+          path: Routes.activity,
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: ActivityPage()),
+        ),
+        GoRoute(
+          path: Routes.rating,
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: RatingPage()),
+        ),
+        GoRoute(
+          path: Routes.rewards,
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: RewardsPage()),
+        ),
+      ],
+    ),
+  ],
+);
+
+abstract final class Routes {
+  static const splash = '/splash';
+  static const home = '/home';
+  static const rating = '/rating';
+  static const activity = '/activity';
+  static const activityAchievements = '/activity/achievements';
+  static const activityChallenges = '/activity/challenges';
+  static const levelDetails = '/level-details';
+  static const levelUp = '/level-details/level-up';
+  static const streakDetails = '/streak-details';
+  static const streakClaimReward = '/streak-details/claim-reward';
+  static const rewards = '/rewards';
+
+  static String achievement(String id) => '/achievements/$id';
+  static String achievementClaim(String id) => '/achievements/$id/claim';
+  static String challenge(String id) => '/challenges/$id';
+  static String challengeComplete(String id) => '/challenges/$id/complete';
+  static String reward(String id) => '/rewards/$id';
+  static String rewardPromocode(String id) => '/rewards/$id/promocode';
+}

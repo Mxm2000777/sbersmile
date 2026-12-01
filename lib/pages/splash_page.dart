@@ -1,17 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/app_router.dart';
-import '../../core/theme/app_theme.dart';
+import '../core/app_router.dart';
+import '../core/app_theme.dart';
 
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+class SplashPage extends StatefulWidget {
+  const SplashPage({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  State<SplashPage> createState() => _SplashPageState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _logoScale;
@@ -151,12 +151,7 @@ class _SberSmileLogo extends StatelessWidget {
           ),
         ],
       ),
-      child: const Center(
-        child: Text(
-          '😊',
-          style: TextStyle(fontSize: 48),
-        ),
-      ),
+      child: const Center(child: Text('😊', style: TextStyle(fontSize: 48))),
     );
   }
 }

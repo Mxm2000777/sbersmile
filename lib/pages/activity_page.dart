@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/data/game_service.dart';
-import '../../core/data/models.dart';
-import '../../core/router/app_router.dart';
+import '../core/app_theme.dart';
+import '../core/game_service.dart';
+import '../core/models.dart';
+import '../core/app_router.dart';
 
-class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key});
+class ActivityPage extends StatefulWidget {
+  const ActivityPage({super.key});
 
   @override
-  State<ActivityScreen> createState() => _ActivityScreenState();
+  State<ActivityPage> createState() => _ActivityPageState();
 }
 
-class _ActivityScreenState extends State<ActivityScreen>
+class _ActivityPageState extends State<ActivityPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tab;
   late Future<_ActivityData> _future;
@@ -85,8 +85,10 @@ class _ActivityScreenState extends State<ActivityScreen>
             }
             if (snap.hasError) {
               return Center(
-                child: Text('Ошибка загрузки',
-                    style: TextStyle(color: AppColors.danger)),
+                child: Text(
+                  'Ошибка загрузки',
+                  style: TextStyle(color: AppColors.danger),
+                ),
               );
             }
             final d = snap.requireData;
@@ -97,10 +99,7 @@ class _ActivityScreenState extends State<ActivityScreen>
                   achievements: d.achievements,
                   onRefresh: _refresh,
                 ),
-                _ChallengesTab(
-                  challenges: d.challenges,
-                  onRefresh: _refresh,
-                ),
+                _ChallengesTab(challenges: d.challenges, onRefresh: _refresh),
               ],
             );
           },
@@ -142,10 +141,7 @@ class _TabBar extends StatelessWidget {
         dividerColor: Colors.transparent,
         labelColor: AppColors.textPrimary,
         unselectedLabelColor: AppColors.textSecondary,
-        labelStyle: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-        ),
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         unselectedLabelStyle: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w400,
@@ -164,8 +160,7 @@ class _TabBar extends StatelessWidget {
 class _AchievementsTab extends StatelessWidget {
   final List<Achievement> achievements;
   final VoidCallback onRefresh;
-  const _AchievementsTab(
-      {required this.achievements, required this.onRefresh});
+  const _AchievementsTab({required this.achievements, required this.onRefresh});
 
   @override
   Widget build(BuildContext context) {
@@ -235,8 +230,11 @@ class _AchievementCard extends StatelessWidget {
                       color: AppColors.accentGreen.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.check_rounded,
-                        color: AppColors.accentGreen, size: 12),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: AppColors.accentGreen,
+                      size: 12,
+                    ),
                   ),
               ],
             ),
@@ -271,7 +269,10 @@ class _AchievementCard extends StatelessWidget {
                       height: 4,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [AppColors.accentGreenBright, Color(0xFF5AE87A)],
+                          colors: [
+                            AppColors.accentGreenBright,
+                            Color(0xFF5AE87A),
+                          ],
                         ),
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -291,8 +292,11 @@ class _AchievementCard extends StatelessWidget {
             ] else if (a.unlocked)
               Row(
                 children: [
-                  const Icon(Icons.bolt_rounded,
-                      color: AppColors.accentGreen, size: 14),
+                  const Icon(
+                    Icons.bolt_rounded,
+                    color: AppColors.accentGreen,
+                    size: 14,
+                  ),
                   const SizedBox(width: 3),
                   Text(
                     '+${a.xpReward} XP',
@@ -324,8 +328,7 @@ class _AchievementCard extends StatelessWidget {
 class _ChallengesTab extends StatelessWidget {
   final List<Challenge> challenges;
   final VoidCallback onRefresh;
-  const _ChallengesTab(
-      {required this.challenges, required this.onRefresh});
+  const _ChallengesTab({required this.challenges, required this.onRefresh});
 
   @override
   Widget build(BuildContext context) {
@@ -342,19 +345,23 @@ class _ChallengesTab extends StatelessWidget {
           if (active.isNotEmpty) ...[
             const _ListLabel(text: 'Активные'),
             const SizedBox(height: 10),
-            ...active.map((c) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _ChallengeCard(c: c),
-                )),
+            ...active.map(
+              (c) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _ChallengeCard(c: c),
+              ),
+            ),
           ],
           if (done.isNotEmpty) ...[
             const SizedBox(height: 8),
             const _ListLabel(text: 'Выполнены'),
             const SizedBox(height: 10),
-            ...done.map((c) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _ChallengeCard(c: c),
-                )),
+            ...done.map(
+              (c) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _ChallengeCard(c: c),
+              ),
+            ),
           ],
         ],
       ),
@@ -460,8 +467,14 @@ class _ChallengeCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: c.completed
-                                  ? [AppColors.accentGreen, AppColors.accentGreenBright]
-                                  : [AppColors.accentGreenBright, const Color(0xFF5AE87A)],
+                                  ? [
+                                      AppColors.accentGreen,
+                                      AppColors.accentGreenBright,
+                                    ]
+                                  : [
+                                      AppColors.accentGreenBright,
+                                      const Color(0xFF5AE87A),
+                                    ],
                             ),
                             borderRadius: BorderRadius.circular(5),
                           ),
@@ -492,12 +505,18 @@ class _ChallengeCard extends StatelessWidget {
                       color: AppColors.accentGreen.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.check_rounded,
-                        color: AppColors.accentGreen, size: 14),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: AppColors.accentGreen,
+                      size: 14,
+                    ),
                   )
                 else
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.background,
                       borderRadius: BorderRadius.circular(8),

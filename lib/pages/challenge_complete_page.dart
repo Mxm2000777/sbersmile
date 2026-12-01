@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/data/models.dart';
-import '../../core/router/app_router.dart';
+import '../core/app_theme.dart';
+import '../core/models.dart';
+import '../core/app_router.dart';
 
-class AchievementClaimScreen extends StatelessWidget {
-  final Achievement achievement;
-  const AchievementClaimScreen({super.key, required this.achievement});
+class ChallengeCompletePage extends StatelessWidget {
+  final Challenge challenge;
+  const ChallengeCompletePage({super.key, required this.challenge});
 
   @override
   Widget build(BuildContext context) {
@@ -16,8 +16,11 @@ class AchievementClaimScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded,
-              color: AppColors.textPrimary, size: 22),
+          icon: const Icon(
+            Icons.close_rounded,
+            color: AppColors.textPrimary,
+            size: 22,
+          ),
           onPressed: () => context.go(Routes.home),
         ),
         elevation: 0,
@@ -27,11 +30,10 @@ class AchievementClaimScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(achievement.emoji,
-                style: const TextStyle(fontSize: 90)),
+            Text(challenge.emoji, style: const TextStyle(fontSize: 90)),
             const SizedBox(height: 24),
             const Text(
-              '🎉 Достижение получено!',
+              '🏅 Челлендж выполнен!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.textPrimary,
@@ -41,7 +43,7 @@ class AchievementClaimScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              achievement.title,
+              challenge.title,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textSecondary,
@@ -50,15 +52,14 @@ class AchievementClaimScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 24, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceRaised,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.accentGreenMuted),
               ),
               child: Text(
-                '+${achievement.xpReward} XP',
+                '+${challenge.xpReward} XP',
                 style: const TextStyle(
                   color: AppColors.accentGreenBright,
                   fontSize: 24,

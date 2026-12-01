@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/data/models.dart';
-import '../../core/router/app_router.dart';
+import '../core/app_theme.dart';
+import '../core/models.dart';
+import '../core/app_router.dart';
 
-class AchievementDetailScreen extends StatelessWidget {
+class AchievementDetailPage extends StatelessWidget {
   final Achievement achievement;
-  const AchievementDetailScreen({super.key, required this.achievement});
+  const AchievementDetailPage({super.key, required this.achievement});
 
   @override
   Widget build(BuildContext context) {
@@ -17,8 +17,11 @@ class AchievementDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.textPrimary, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
           onPressed: () => context.pop(),
         ),
         title: const Text(
@@ -64,7 +67,9 @@ class AchievementDetailScreen extends StatelessWidget {
                   const Text(
                     'Прогресс',
                     style: TextStyle(
-                        color: AppColors.textSecondary, fontSize: 14),
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                    ),
                   ),
                   Text(
                     '${(a.progress * 100).round()}%',
@@ -83,7 +88,8 @@ class AchievementDetailScreen extends StatelessWidget {
                   value: a.progress,
                   backgroundColor: AppColors.border,
                   valueColor: const AlwaysStoppedAnimation(
-                      AppColors.accentGreenBright),
+                    AppColors.accentGreenBright,
+                  ),
                   minHeight: 10,
                 ),
               ),
@@ -99,8 +105,11 @@ class AchievementDetailScreen extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.bolt_rounded,
-                      color: AppColors.accentGreenBright, size: 20),
+                  const Icon(
+                    Icons.bolt_rounded,
+                    color: AppColors.accentGreenBright,
+                    size: 20,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     '+${a.xpReward} XP за выполнение',

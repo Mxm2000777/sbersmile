@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/data/models.dart';
-import '../../core/router/app_router.dart';
+import '../core/app_theme.dart';
+import '../core/models.dart';
+import '../core/app_router.dart';
 
-class ChallengeDetailScreen extends StatelessWidget {
+class ChallengeDetailPage extends StatelessWidget {
   final Challenge challenge;
-  const ChallengeDetailScreen({super.key, required this.challenge});
+  const ChallengeDetailPage({super.key, required this.challenge});
 
   @override
   Widget build(BuildContext context) {
@@ -19,8 +19,11 @@ class ChallengeDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.textPrimary, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
           onPressed: () => context.pop(),
         ),
         title: const Text(
@@ -59,20 +62,23 @@ class ChallengeDetailScreen extends StatelessWidget {
             Row(
               children: [
                 _Stat(
-                    label: 'Прогресс',
-                    value: '$progressPct%',
-                    icon: Icons.trending_up_rounded),
+                  label: 'Прогресс',
+                  value: '$progressPct%',
+                  icon: Icons.trending_up_rounded,
+                ),
                 const SizedBox(width: 12),
                 _Stat(
-                    label: 'Осталось',
-                    value: '${c.daysLeft} дн.',
-                    icon: Icons.timer_outlined),
+                  label: 'Осталось',
+                  value: '${c.daysLeft} дн.',
+                  icon: Icons.timer_outlined,
+                ),
                 const SizedBox(width: 12),
                 _Stat(
-                    label: 'Награда',
-                    value: '+${c.xpReward} XP',
-                    icon: Icons.bolt_rounded,
-                    valueColor: AppColors.accentGreenBright),
+                  label: 'Награда',
+                  value: '+${c.xpReward} XP',
+                  icon: Icons.bolt_rounded,
+                  valueColor: AppColors.accentGreenBright,
+                ),
               ],
             ),
             const SizedBox(height: 20),
@@ -94,9 +100,8 @@ class ChallengeDetailScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => context.go(
-                      Routes.challengeComplete(c.id),
-                      extra: c),
+                  onPressed: () =>
+                      context.go(Routes.challengeComplete(c.id), extra: c),
                   child: const Text('Получить награду'),
                 ),
               )
@@ -160,10 +165,7 @@ class _Stat extends StatelessWidget {
             ),
             Text(
               label,
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
             ),
           ],
         ),
