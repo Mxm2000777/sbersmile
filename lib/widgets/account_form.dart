@@ -37,10 +37,11 @@ class _AccountFormState extends State<AccountForm> {
     try {
       await widget.onSave(_name.text.trim(), _email.text.trim());
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = 'Не удалось сохранить аккаунт. Попробуйте ещё раз.',
         );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
