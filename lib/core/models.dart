@@ -9,6 +9,7 @@ class UserProfile {
   final int xpToNextLevel;
   final int totalPayments;
   final String avatarEmoji;
+  final int pendingPaymentXp;
 
   const UserProfile({
     required this.id,
@@ -18,6 +19,7 @@ class UserProfile {
     required this.xpToNextLevel,
     required this.totalPayments,
     required this.avatarEmoji,
+    this.pendingPaymentXp = 0,
   });
 
   static const levelNames = [
@@ -35,17 +37,49 @@ class UserProfile {
       xpToNextLevel <= 0 ? 1.0 : (xp / xpToNextLevel).clamp(0.0, 1.0);
 }
 
+class LevelUpResult {
+  final UserProfile profile;
+  final int xpGained;
+  final Reward reward;
+
+  const LevelUpResult({
+    required this.profile,
+    required this.xpGained,
+    required this.reward,
+  });
+}
+
 class StreakData {
   final int currentStreak;
   final int longestStreak;
   final bool paidToday;
   final bool rewardAvailable;
+  final DateTime? today;
+  final List<DateTime> paymentDates;
+  final List<DateTime> rewardDates;
+  final bool checkpointClaimed;
 
   const StreakData({
     required this.currentStreak,
     required this.longestStreak,
     required this.paidToday,
     required this.rewardAvailable,
+    this.today,
+    this.paymentDates = const [],
+    this.rewardDates = const [],
+    this.checkpointClaimed = false,
+  });
+}
+
+class StreakRewardResult {
+  final int days;
+  final int xpGained;
+  final Reward reward;
+
+  const StreakRewardResult({
+    required this.days,
+    required this.xpGained,
+    required this.reward,
   });
 }
 

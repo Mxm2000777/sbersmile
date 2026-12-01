@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../pages/splash_page.dart';
 import '../widgets/app_shell.dart';
 import '../pages/home_page.dart';
 import '../pages/level_page.dart';
+import '../pages/level_up_page.dart';
+import '../pages/streak_page.dart';
+import '../pages/streak_checkpoint_page.dart';
 import '../pages/activity_page.dart';
 import '../pages/rating_page.dart';
 import '../pages/rewards_page.dart';
@@ -16,12 +18,22 @@ import 'models.dart';
 
 final appRouter = GoRouter(
   debugLogDiagnostics: false,
-  initialLocation: Routes.splash,
+  initialLocation: Routes.home,
   routes: [
+    GoRoute(path: Routes.splash, redirect: (context, state) => Routes.home),
     GoRoute(
-      path: Routes.splash,
-      pageBuilder: (context, state) =>
-          const NoTransitionPage(child: SplashPage()),
+      path: Routes.streakClaimReward,
+      redirect: (context, state) =>
+          state.extra is StreakRewardResult ? null : Routes.streakDetails,
+      builder: (context, state) =>
+          StreakCheckpointPage(result: state.extra as StreakRewardResult),
+    ),
+    GoRoute(
+      path: Routes.levelUp,
+      redirect: (context, state) =>
+          state.extra is LevelUpResult ? null : Routes.levelDetails,
+      builder: (context, state) =>
+          LevelUpPage(result: state.extra as LevelUpResult),
     ),
     // Achievement detail — outside shell (full-screen push)
     GoRoute(
@@ -64,6 +76,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: Routes.levelDetails,
           builder: (context, state) => const LevelPage(),
+        ),
+        GoRoute(
+          path: Routes.streakDetails,
+          builder: (context, state) => const StreakPage(),
         ),
         GoRoute(
           path: Routes.activity,

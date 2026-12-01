@@ -2,28 +2,88 @@ import 'game_service.dart';
 import 'models.dart';
 
 class MockGameService implements GameService {
+  bool _paymentXpCollected = false;
+  bool _streakRewardClaimed = false;
+  final DateTime _today = DateTime.now();
+
+  static const _streakReward = Reward(
+    id: 'rw-streak-5',
+    title: 'Кофе в подарок при заказе от 300 ₽',
+    brand: 'Кофе Хауз',
+    description:
+        'Награда за 5 дней подряд с оплатой улыбкой. '
+        'Это демонстрационная награда: реальный промокод пока недоступен.',
+    pointsCost: 0,
+    emoji: '☕',
+    claimed: true,
+  );
+
+  int get _xp =>
+      450 + (_paymentXpCollected ? 150 : 0) + (_streakRewardClaimed ? 100 : 0);
+
+  static const _levelReward = Reward(
+    id: 'rw-level-4',
+    title: '−300 ₽ на доставку продуктов',
+    brand: 'Самокат',
+    description:
+        'Награда за достижение уровня 4 «Знаток». '
+        'Это демонстрационная награда: реальный промокод пока недоступен.',
+    pointsCost: 0,
+    emoji: '🛒',
+    claimed: true,
+  );
+
+  UserProfile get _profile => UserProfile(
+    id: 'mock-user-1',
+    name: 'Алексей',
+    level: _xp >= 600 ? 4 : 3,
+    xp: _xp,
+    xpToNextLevel: _xp >= 600 ? 1000 : 600,
+    totalPayments: _paymentXpCollected ? 45 : 42,
+    avatarEmoji: '🧑',
+    pendingPaymentXp: _paymentXpCollected ? 0 : 150,
+  );
+
   @override
   Future<UserProfile> getProfile() async {
     await _delay();
-    return const UserProfile(
-      id: 'mock-user-1',
-      name: 'Алексей',
-      level: 3,
-      xp: 450,
-      xpToNextLevel: 600,
-      totalPayments: 42,
-      avatarEmoji: '🧑',
+    return _profile;
+  }
+
+  @override
+  Future<LevelUpResult?> collectPaymentXp() async {
+    await _delay();
+    if (_paymentXpCollected) return null;
+    // Demo: three recent payments, 50 XP each. XP is cumulative.
+    _paymentXpCollected = true;
+    return LevelUpResult(
+      profile: _profile,
+      xpGained: 150,
+      reward: _levelReward,
     );
   }
 
   @override
   Future<StreakData> getStreak() async {
     await _delay();
-    return const StreakData(
+    return StreakData(
       currentStreak: 5,
       longestStreak: 12,
       paidToday: false,
-      rewardAvailable: true,
+      rewardAvailable: !_streakRewardClaimed,
+      checkpointClaimed: _streakRewardClaimed,
+      today: _today,
+      paymentDates: [
+        for (var daysAgo = 1; daysAgo <= 5; daysAgo++)
+          DateTime(_today.year, _today.month, _today.day - daysAgo),
+        for (var daysAgo = 12; daysAgo <= 23; daysAgo++)
+          DateTime(_today.year, _today.month, _today.day - daysAgo),
+      ],
+      rewardDates: [
+        DateTime(_today.year, _today.month, _today.day - 19),
+        if (_streakRewardClaimed)
+          DateTime(_today.year, _today.month, _today.day - 1),
+      ],
     );
   }
 
@@ -112,6 +172,8 @@ class MockGameService implements GameService {
   Future<List<Reward>> getRewards() async {
     await _delay();
     return [
+      if (_streakRewardClaimed) _streakReward,
+      if (_paymentXpCollected) _levelReward,
       const Reward(
         id: 'rw-coffee',
         title: 'Кофе бесплатно',
@@ -175,7 +237,16 @@ class MockGameService implements GameService {
   }
 
   @override
-  Future<void> claimStreakReward() async => _delay();
+  Future<StreakRewardResult?> claimStreakReward() async {
+    await _delay();
+    if (_streakRewardClaimed) return null;
+    _streakRewardClaimed = true;
+    return const StreakRewardResult(
+      days: 5,
+      xpGained: 100,
+      reward: _streakReward,
+    );
+  }
 
   @override
   Future<void> claimAchievement(String id) async => _delay();

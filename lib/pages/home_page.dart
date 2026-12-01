@@ -149,7 +149,10 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 14),
           HomeLevelCard(
             profile: d.profile,
-            onTap: () => context.push(Routes.levelDetails),
+            onTap: () async {
+              await context.push(Routes.levelDetails);
+              if (mounted) await _load();
+            },
           ),
           const SizedBox(height: 14),
           Row(
@@ -157,10 +160,9 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: HomeStreakCard(
                   streak: d.streak,
-                  onTap: () {
-                    // Когда зарегистрируешь Routes.streakDetails в app_router.dart:
-                    // context.push(Routes.streakDetails);
-                    context.go(Routes.activity);
+                  onTap: () async {
+                    await context.push(Routes.streakDetails);
+                    if (mounted) await _load();
                   },
                 ),
               ),
@@ -246,3 +248,4 @@ class _HomeData {
     required this.rewards,
   });
 }
+//распределять. Нет особых подхода.

@@ -11,26 +11,26 @@ class AppShell extends StatelessWidget {
   static const _tabs = [
     _TabItem(
       route: Routes.home,
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
+      icon: Icon(Icons.home_outlined),
+      activeIcon: Icon(Icons.home_rounded),
       label: 'Главная',
     ),
     _TabItem(
       route: Routes.activity,
-      icon: Icons.bolt_outlined,
-      activeIcon: Icons.bolt_rounded,
+      icon: Icon(Icons.workspace_premium_outlined),
+      activeIcon: Icon(Icons.workspace_premium),
       label: 'Активность',
     ),
     _TabItem(
       route: Routes.rating,
-      icon: Icons.leaderboard_outlined,
-      activeIcon: Icons.leaderboard_rounded,
+      icon: _CrownIcon(),
+      activeIcon: _CrownIcon(),
       label: 'Рейтинг',
     ),
     _TabItem(
       route: Routes.rewards,
-      icon: Icons.card_giftcard_outlined,
-      activeIcon: Icons.card_giftcard_rounded,
+      icon: Icon(Icons.card_giftcard_outlined),
+      activeIcon: Icon(Icons.card_giftcard_rounded),
       label: 'Награды',
     ),
   ];
@@ -46,48 +46,39 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
     final currentIndex = _currentIndex(location);
-    final light = location == Routes.levelDetails;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: child,
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: light ? Colors.white : AppColors.surface,
-          border: Border(
-            top: BorderSide(
-              color: light ? const Color(0xFFE1E4E9) : AppColors.border,
-              width: 1,
-            ),
-          ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Color(0xFFE1E4E9))),
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 60,
-            child: Row(
-              children: List.generate(_tabs.length, (i) {
-                final tab = _tabs[i];
-                final active = i == currentIndex;
-                return Expanded(
-                  child: _NavItem(
-                    tab: tab,
-                    active: active,
-                    color: light
-                        ? (active
-                              ? HomeColors.sberGreen
-                              : HomeColors.textSecondary)
-                        : (active
-                              ? AppColors.accentGreenBright
-                              : AppColors.textMuted),
-                    onTap: () {
-                      if (!active || location != tab.route) {
-                        context.go(tab.route);
-                      }
-                    },
-                  ),
-                );
-              }),
+        child: Material(
+          color: Colors.white,
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: (40 + MediaQuery.textScalerOf(context).scale(11) * 1.5)
+                  .clamp(64.0, double.infinity),
+              child: Row(
+                children: List.generate(_tabs.length, (i) {
+                  final tab = _tabs[i];
+                  final active = i == currentIndex;
+                  return Expanded(
+                    child: _NavItem(
+                      tab: tab,
+                      active: active,
+                      onTap: () {
+                        if (!active || location != tab.route) {
+                          context.go(tab.route);
+                        }
+                      },
+                    ),
+                  );
+                }),
+              ),
             ),
           ),
         ),
@@ -98,8 +89,8 @@ class AppShell extends StatelessWidget {
 
 class _TabItem {
   final String route;
-  final IconData icon;
-  final IconData activeIcon;
+  final Widget icon;
+  final Widget activeIcon;
   final String label;
 
   const _TabItem({
@@ -114,43 +105,93 @@ class _NavItem extends StatelessWidget {
   final _TabItem tab;
   final bool active;
   final VoidCallback onTap;
-  final Color color;
 
   const _NavItem({
     required this.tab,
     required this.active,
     required this.onTap,
-    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            child: Icon(
-              active ? tab.activeIcon : tab.icon,
-              key: ValueKey(active),
-              color: color,
-              size: 24,
+    final color = active ? HomeColors.sberGreen : HomeColors.textSecondary;
+    return Semantics(
+      selected: active,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 56,
+              height: 28,
+              decoration: BoxDecoration(
+                color: active ? HomeColors.greenSoft : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ExcludeSemantics(
+                child: IconTheme(
+                  data: IconThemeData(color: color, size: 20),
+                  child: Center(child: active ? tab.activeIcon : tab.icon),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            tab.label,
-            style: TextStyle(
-              color: color,
-              fontSize: 10,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            const SizedBox(height: 4),
+            Text(
+              tab.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class _CrownIcon extends StatelessWidget {
+  const _CrownIcon();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(20, 20),
+    painter: _CrownPainter(IconTheme.of(context).color!),
+  );
+}
+
+class _CrownPainter extends CustomPainter {
+  final Color color;
+
+  const _CrownPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final crown = Path()
+      ..moveTo(4, 13)
+      ..lineTo(3, 5)
+      ..lineTo(7, 8)
+      ..lineTo(10, 4)
+      ..lineTo(13, 8)
+      ..lineTo(17, 5)
+      ..lineTo(16, 13)
+      ..close();
+    canvas.drawPath(crown, paint);
+    canvas.drawLine(const Offset(4, 16), const Offset(16, 16), paint);
+  }
+
+  @override
+  bool shouldRepaint(_CrownPainter oldDelegate) => oldDelegate.color != color;
 }

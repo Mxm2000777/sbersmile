@@ -7,12 +7,13 @@ abstract class GameService {
   static GameService instance = MockGameService();
 
   Future<UserProfile> getProfile();
+  Future<LevelUpResult?> collectPaymentXp();
   Future<StreakData> getStreak();
   Future<List<Achievement>> getAchievements();
   Future<List<Challenge>> getChallenges();
   Future<List<Reward>> getRewards();
   Future<List<LeaderboardEntry>> getLeaderboard();
-  Future<void> claimStreakReward();
+  Future<StreakRewardResult?> claimStreakReward();
   Future<void> claimAchievement(String id);
   Future<void> completeChallenge(String id);
   Future<String> claimRewardPromocode(String id);

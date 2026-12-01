@@ -16,6 +16,33 @@ class LevelPage extends StatefulWidget {
 
 class _LevelPageState extends State<LevelPage> {
   late Future<UserProfile> _profile;
+  bool _collecting = false;
+
+  Future<void> _collectPaymentXp() async {
+    if (_collecting) return;
+    setState(() => _collecting = true);
+    try {
+      final result = await GameService.instance.collectPaymentXp();
+      if (!mounted) return;
+      setState(() {
+        _profile = result == null
+            ? GameService.instance.getProfile()
+            : Future.value(result.profile);
+      });
+      if (result != null) {
+        await context.push(Routes.levelUp, extra: result);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Не удалось учесть оплаты. Попробуйте ещё раз.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _collecting = false);
+    }
+  }
 
   @override
   void initState() {
@@ -104,6 +131,20 @@ class _LevelPageState extends State<LevelPage> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               children: [
                 LevelProgressCard(profile: profile),
+                if (profile.pendingPaymentXp > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: FilledButton.icon(
+                      onPressed: _collecting ? null : _collectPaymentXp,
+                      icon: const Icon(Icons.bolt_rounded),
+                      label: Text(
+                        _collecting
+                            ? 'Учитываем оплаты…'
+                            : 'Учесть последние оплаты · +${profile.pendingPaymentXp} XP',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(4, 18, 4, 12),
                   child: Text(
