@@ -23,7 +23,10 @@ abstract final class AppColors {
 }
 
 abstract final class AppTheme {
+  static const fontFamily = 'SF Pro Display';
+
   static ThemeData get light => ThemeData(
+    fontFamily: fontFamily,
     brightness: Brightness.light,
     scaffoldBackgroundColor: HomeColors.background,
     colorScheme: ColorScheme.fromSeed(seedColor: HomeColors.sberGreen),
@@ -43,6 +46,7 @@ abstract final class AppTheme {
   );
 
   static ThemeData get dark => ThemeData(
+    fontFamily: fontFamily,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.background,
     colorScheme: const ColorScheme.dark(

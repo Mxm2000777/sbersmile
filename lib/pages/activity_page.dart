@@ -26,55 +26,45 @@ class _ActivityPageState extends State<ActivityPage> {
   Widget build(BuildContext context) => Theme(
     data: AppTheme.light,
     child: Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 18),
-              child: Text(
-                'Активность',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8EBEF),
-                borderRadius: BorderRadius.circular(16),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Row(
                 children: [
-                  for (var i = 0; i < 2; i++)
-                    Expanded(
-                      child: Semantics(
-                        selected: _tab == i,
-                        child: TextButton(
-                          onPressed: () => setState(() => _tab = i),
-                          style: TextButton.styleFrom(
-                            backgroundColor: _tab == i
-                                ? Colors.white
-                                : Colors.transparent,
-                            foregroundColor: _tab == i
-                                ? HomeColors.textPrimary
-                                : HomeColors.textSecondary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            ['Достижения', 'Челленджи'][i],
-                            style: const TextStyle(fontSize: 15),
-                          ),
-                        ),
+                  Expanded(
+                    child: Text(
+                      _tab == 0
+                          ? 'Активность'
+                          : [
+                              'Активные',
+                              'Доступные',
+                              'Завершённые',
+                            ][_challengeFilter],
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                  ),
+                  if (_tab == 0)
+                    TextButton(
+                      onPressed: () => setState(() => _tab = 1),
+                      child: const Text('Челленджи'),
+                    ),
+                  if (_tab == 1)
+                    IconButton(
+                      tooltip: 'Достижения',
+                      onPressed: () => setState(() => _tab = 0),
+                      icon: const Icon(Icons.workspace_premium_outlined),
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 6),
             Expanded(
               child: IndexedStack(
                 index: _tab,

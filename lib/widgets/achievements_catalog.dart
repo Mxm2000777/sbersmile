@@ -89,7 +89,7 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
           child: ListView(
             key: const PageStorageKey('achievements-catalog'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
               if (_error)
                 Padding(
@@ -101,13 +101,16 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
                 ),
               if (filtered.isNotEmpty) ...[
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 16,
+                  ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(20),
                     gradient: const LinearGradient(
                       begin: Alignment.bottomLeft,
                       end: Alignment.topRight,
-                      colors: [Color(0xFF0BA5A7), Color(0xFF1CA136)],
+                      colors: [Color(0xFF0BA5A7), Color(0xFFA0CE62)],
                     ),
                   ),
                   child: Row(
@@ -152,6 +155,7 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
                                     ? 0
                                     : received / items.length,
                                 minHeight: 8,
+                                borderRadius: BorderRadius.circular(4),
                                 color: Colors.white,
                                 backgroundColor: Colors.white.withValues(
                                   alpha: 0.25,
@@ -181,7 +185,7 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
               ],
               Wrap(
                 spacing: 8,
@@ -200,7 +204,7 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
                         color: _filter == i
                             ? Colors.white
                             : HomeColors.textPrimary,
-                        fontSize: 14,
+                        fontSize: 15,
                       ),
                       onSelected: (_) => setState(() => _filter = i),
                     ),
@@ -208,15 +212,9 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
               ),
               const SizedBox(height: 12),
               if (filtered.isEmpty)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight - 100).clamp(
-                      300.0,
-                      double.infinity,
-                    ),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 52),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Image.asset(
                         'assets/achievements_empty.png',
@@ -236,27 +234,38 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        _filter == 2
-                            ? 'Первое достижение «Первая улыбка».\nОплатите покупку улыбкой, и оно появится здесь.'
-                            : 'Выберите доступную активность, чтобы начать новый путь к наградам.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: HomeColors.textSecondary,
-                          height: 1.35,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          _filter == 2
+                              ? 'Первое достижение «Первая улыбка».\nОплатите покупку улыбкой, и оно появится здесь.'
+                              : 'Выберите доступную активность, чтобы начать новый путь к наградам.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: HomeColors.textSecondary,
+                            height: 1.35,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: FilledButton(
-                          onPressed: widget.onAvailableActivities,
+                          onPressed: _filter == 2
+                              ? () => context.push(Routes.smilePayment)
+                              : widget.onAvailableActivities,
                           style: FilledButton.styleFrom(
                             backgroundColor: HomeColors.sberGreen,
                             foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
-                          child: const Text('Оплатить'),
+                          child: Text(
+                            _filter == 2 ? 'Оплатить' : 'Смотреть челленджи',
+                          ),
                         ),
                       ),
                     ],

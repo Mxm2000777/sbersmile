@@ -34,7 +34,29 @@ void main() {
       // Only the featured banner remains; the joined card is now active.
       expect(find.text('Улыбка на все случаи'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Активные'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Завершённые'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Первые шаги'));
+      await tester.pumpAndSettle();
+      expect(find.text('✓ Челлендж выполнен'), findsOneWidget);
+      expect(find.text('3/3'), findsOneWidget);
+      await tester.tap(find.text('Продолжить'));
+      await tester.pumpAndSettle();
+      final expired = find.text('Обеденный перерыв');
+      await tester.scrollUntilVisible(expired.hitTestable(), 100);
+      await tester.tap(expired);
+      await tester.pumpAndSettle();
+      expect(find.text('2 из 4'), findsOneWidget);
+      await tester.tap(find.text('Смотреть доступные челленджи'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Доступные'))
+            .selected,
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Активные'));
       await tester.pumpAndSettle();
       expect(find.text('Улыбка на все случаи'), findsOneWidget);
       await tester.tap(find.text('Улыбка на все случаи'));

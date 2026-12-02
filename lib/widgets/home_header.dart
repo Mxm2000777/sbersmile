@@ -72,8 +72,8 @@ class HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RichText(
-                text: const TextSpan(
+              Text.rich(
+                const TextSpan(
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,

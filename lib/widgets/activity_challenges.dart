@@ -167,19 +167,25 @@ class _ChallengeCard extends StatelessWidget {
         : widgetColor(c);
 
     return Material(
-      color: Colors.white,
+      color: completed || expired ? Colors.white : const Color(0xFFF6F7F8),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: Color(0xFFCFD0D2), width: 2),
+        borderRadius: BorderRadius.circular(20),
+        side: completed || expired
+            ? const BorderSide(color: Color(0xFFD4D5D6), width: 2)
+            : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () async {
-          await context.push<bool>(Routes.challenge(c.id), extra: c);
+          if (c.completed && !c.expired) {
+            await context.push<void>(Routes.challengeComplete(c.id), extra: c);
+          } else {
+            await context.push<bool>(Routes.challenge(c.id), extra: c);
+          }
           if (context.mounted) onChanged();
         },
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -195,7 +201,9 @@ class _ChallengeCard extends StatelessWidget {
                         Text(
                           c.title,
                           style: TextStyle(
-                            color: expired ? HomeColors.textSecondary : accent,
+                            color: expired
+                                ? HomeColors.textSecondary
+                                : HomeColors.textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                             height: 1.2,
@@ -210,18 +218,6 @@ class _ChallengeCard extends StatelessWidget {
                             height: 1.4,
                           ),
                         ),
-                        if (active) ...[
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: c.progress.clamp(0.0, 1.0),
-                              minHeight: 5,
-                              backgroundColor: const Color(0xFFF0F2F5),
-                              valueColor: AlwaysStoppedAnimation<Color>(accent),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -236,6 +232,18 @@ class _ChallengeCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (active || expired) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: c.progress.clamp(0.0, 1.0),
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                  color: accent,
+                  backgroundColor: expired
+                      ? const Color(0xFFF0F2F5)
+                      : const Color(0xFFE5EEFD),
+                ),
+              ],
               const SizedBox(height: 10),
               _CardTags(c: c, accent: accent, active: active),
             ],
@@ -294,7 +302,8 @@ class _CardTags extends StatelessWidget {
   Widget build(BuildContext context) {
     final expired = c.expired;
     final completed = c.completed;
-    final progressCount = (c.progress * 5).round();
+    final target = c.paymentTarget ?? 5;
+    final progressCount = (c.progress.clamp(0, 1) * target).round();
 
     return Wrap(
       spacing: 6,
@@ -303,7 +312,7 @@ class _CardTags extends StatelessWidget {
         if (active) ...[
           _Tag(
             icon: Icons.check_circle_outline,
-            label: '$progressCount из 5',
+            label: '$progressCount из $target',
             color: HomeColors.textSecondary,
           ),
           _Tag(
@@ -313,7 +322,7 @@ class _CardTags extends StatelessWidget {
           ),
           _Tag(
             icon: Icons.card_giftcard_outlined,
-            label: '+${c.xpReward} XP',
+            label: c.xpReward > 0 ? '+${c.xpReward} XP' : c.rewardTitle,
             color: const Color(0xFF8759FF),
           ),
         ] else if (completed) ...[
@@ -324,7 +333,11 @@ class _CardTags extends StatelessWidget {
           ),
           _Tag(
             icon: Icons.card_giftcard_outlined,
-            label: c.xpReward > 0 ? 'Награда получена' : '+120 XP',
+            label: c.id == 'ch-first'
+                ? 'Награда получена'
+                : c.rewardTitle.isNotEmpty
+                ? c.rewardTitle
+                : '+${c.xpReward} XP',
             color: const Color(0xFF8759FF),
           ),
         ] else if (expired) ...[
@@ -334,7 +347,7 @@ class _CardTags extends StatelessWidget {
             color: HomeColors.textSecondary,
           ),
           _Tag(
-            label: 'Итог: $progressCount из 5',
+            label: 'Итог: $progressCount из $target',
             color: HomeColors.textSecondary,
           ),
         ] else ...[
@@ -426,7 +439,9 @@ class _MoreAvailableBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF2485F2), Color(0xFF10AEB4)],
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [Color(0xFF0BA5A7), Color(0xFFA0CE62)],
         ),
         borderRadius: BorderRadius.circular(18),
       ),
@@ -434,7 +449,7 @@ class _MoreAvailableBanner extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Ещё $count челленджа ждут вас во\nвкладке «Доступные»',
+              'Ещё заданий во вкладке «Доступные»: $count',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 14,
@@ -476,7 +491,7 @@ class _FeaturedChallenge extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [
               Text(
-                'Челлендж недели',
+                'Задание недели',
                 style: TextStyle(color: Colors.white, fontSize: 11),
               ),
               SizedBox(height: 6),
@@ -520,6 +535,7 @@ class _FeaturedChallenge extends StatelessWidget {
 // ─────────────────────────────────────────────────
 
 Color widgetColor(Challenge c) => switch (c.id) {
+  'ch-coffee-streak' => const Color(0xFFFF862C),
   'ch-cafe' => const Color(0xFF10AF25),
   'ch-friday' => const Color(0xFF8F59FF),
   'ch-level' => const Color(0xFF2E80FF),
@@ -527,6 +543,7 @@ Color widgetColor(Challenge c) => switch (c.id) {
 };
 
 IconData _challengeIcon(Challenge c) => switch (c.id) {
+  'ch-coffee-streak' => Icons.local_fire_department_outlined,
   'ch-cafe' => Icons.shopping_cart_outlined,
   'ch-friday' => Icons.bolt_outlined,
   'ch-level' => Icons.rocket_launch_outlined,

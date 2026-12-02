@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ChoiceChip;
 import 'package:hti8/core/app_router.dart';
 import 'package:hti8/core/game_service.dart';
 import 'package:hti8/core/mock_game_service.dart';
@@ -105,7 +106,8 @@ void main() {
     expect(find.text('Наград пока нет'), findsOneWidget);
     await tester.tap(find.text('Смотреть челленджи'));
     await tester.pumpAndSettle();
-    expect(find.text('Челленджи'), findsOneWidget);
+    final available = find.widgetWithText(ChoiceChip, 'Доступные');
+    expect(tester.widget<ChoiceChip>(available).selected, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

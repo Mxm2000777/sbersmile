@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
@@ -44,13 +45,15 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
     final expired = c.expired;
     final active = _joined && !expired;
     final progress = c.progress;
-    final progressCount = (progress * 5).round();
+    final target = (c.paymentTarget ?? 5).clamp(1, 999);
+    final progressCount = (progress.clamp(0, 1) * target).round();
 
     return Theme(
       data: AppTheme.light,
       child: Scaffold(
-        backgroundColor: HomeColors.background,
+        backgroundColor: Colors.white,
         body: SafeArea(
+          top: false,
           bottom: false,
           child: Column(
             children: [
@@ -59,14 +62,19 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                   slivers: [
                     SliverToBoxAdapter(
                       child: Container(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          MediaQuery.paddingOf(context).top + 8,
+                          16,
+                          expired ? 62 : 16,
+                        ),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
+                            begin: Alignment.bottomLeft,
+                            end: Alignment.topRight,
                             colors: expired
                                 ? const [Color(0xFFADB4BC), Color(0xFF858C94)]
-                                : const [Color(0xFF4389F8), Color(0xFF2F73F2)],
+                                : const [Color(0xFF255EEE), Color(0xFF60AEFA)],
                           ),
                         ),
                         child: Column(
@@ -83,56 +91,85 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                                 _RoundIcon(
                                   icon: Icons.ios_share_rounded,
                                   label: 'Поделиться',
-                                  onPressed: () {},
+                                  onPressed: () async {
+                                    try {
+                                      await SharePlus.instance.share(
+                                        ShareParams(
+                                          text:
+                                              '${c.title}\n${_description(c)}',
+                                        ),
+                                      );
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Не удалось поделиться',
+                                                ),
+                                              ),
+                                            );
+                                      }
+                                    }
+                                  },
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 32),
-                            Container(
-                              width: 72,
-                              height: 72,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: .2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Icon(
-                                _challengeIcon(c.id),
-                                color: Colors.white,
-                                size: 34,
-                              ),
-                            ),
                             const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: .2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                expired
-                                    ? '◷ Время истекло'
-                                    : active
-                                    ? 'ϟ Активен'
-                                    : '⚑ Доступен',
-                                style: const TextStyle(
+                            Center(
+                              child: Container(
+                                width: 72,
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .2),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Icon(
+                                  expired
+                                      ? Icons.access_time_rounded
+                                      : _challengeIcon(c.id),
                                   color: Colors.white,
-                                  fontSize: 13,
+                                  size: 34,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              c.title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w700,
+                            const SizedBox(height: 14),
+                            Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .2),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  expired
+                                      ? '◷ Время истекло'
+                                      : active
+                                      ? 'ϟ Активен'
+                                      : '⚑ Доступен',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 12),
+                            Center(
+                              child: Text(
+                                c.title,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
                             Text(
                               _description(c),
                               style: const TextStyle(
@@ -148,10 +185,10 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                     if (active || expired)
                       SliverToBoxAdapter(
                         child: Transform.translate(
-                          offset: const Offset(0, -12),
+                          offset: Offset(0, expired ? -44 : 0),
                           child: _ProgressPanel(
                             expired: expired,
-                            progress: progress,
+                            target: target,
                             progressCount: progressCount,
                             expiresAt: c.expiresAt,
                           ),
@@ -161,45 +198,45 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           16,
-                          active || expired ? 0 : 16,
+                          expired ? 0 : 16,
                           16,
                           12,
                         ),
                         child: _DetailsPanel(challenge: c),
                       ),
                     ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE4F5E9),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.favorite_border,
-                                color: HomeColors.sberGreen,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  expired
-                                      ? 'Срок закончился. Награда не начислена, но XP за каждую оплату остался у вас.'
-                                      : 'Уже участвуют 12 480 человек, среди них 3 ваших друга',
-                                  style: const TextStyle(
-                                    color: HomeColors.textPrimary,
-                                    fontSize: 13,
+                    if (!active && !expired)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: _panelShadow,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.favorite_border,
+                                  color: HomeColors.sberGreen,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Уже участвуют 12 480 человек, среди них 3 ваших друга',
+                                    style: const TextStyle(
+                                      color: HomeColors.sberGreenDark,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -207,24 +244,18 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 52,
+                  height: 56,
                   child: ElevatedButton(
                     onPressed: _joining
                         ? null
                         : expired
-                        ? () => context.go(Routes.activity)
+                        ? () => context.go(Routes.activityChallenges)
                         : active
                         ? () => context.pop(true)
                         : _join,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: expired
-                          ? const Color(0xFFE4F5E9)
-                          : active
-                          ? const Color(0xFFE4F5E9)
-                          : HomeColors.sberGreen,
-                      foregroundColor: expired || active
-                          ? HomeColors.sberGreenDark
-                          : Colors.white,
+                      backgroundColor: HomeColors.sberGreen,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -263,6 +294,7 @@ String _description(Challenge c) => switch (c.id) {
 };
 
 IconData _challengeIcon(String id) => switch (id) {
+  'ch-coffee-streak' => Icons.local_fire_department_outlined,
   'ch-cafe' => Icons.shopping_cart_outlined,
   'ch-friday' => Icons.bolt_outlined,
   'ch-level' => Icons.rocket_launch_outlined,
@@ -296,12 +328,12 @@ class _RoundIcon extends StatelessWidget {
 
 class _ProgressPanel extends StatelessWidget {
   final bool expired;
-  final double progress;
+  final int target;
   final int progressCount;
   final DateTime expiresAt;
   const _ProgressPanel({
     required this.expired,
-    required this.progress,
+    required this.target,
     required this.progressCount,
     required this.expiresAt,
   });
@@ -327,12 +359,15 @@ class _ProgressPanel extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              expired ? 'Итоговый прогресс' : 'Ваш прогресс',
-              style: const TextStyle(fontSize: 15),
+            Flexible(
+              child: Text(
+                expired ? 'Итоговый прогресс' : 'Ваш прогресс',
+                style: const TextStyle(fontSize: 15),
+              ),
             ),
+            const SizedBox(width: 8),
             Text(
-              '$progressCount из 5',
+              '$progressCount из $target',
               style: TextStyle(
                 color: expired
                     ? HomeColors.textSecondary
@@ -344,40 +379,43 @@ class _ProgressPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Row(
-          children: List.generate(
-            5,
-            (i) => Expanded(
-              child: Container(
-                height: 44,
-                margin: EdgeInsets.only(right: i == 4 ? 0 : 6),
-                decoration: BoxDecoration(
-                  color: i < progressCount
-                      ? (expired
-                            ? const Color(0xFFADB4BC)
-                            : const Color(0xFF347DF4))
-                      : const Color(0xFFF0F2F5),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Center(
-                  child: i < progressCount
-                      ? Icon(
-                          Icons.face_retouching_natural,
-                          color: Colors.white,
-                          size: 22,
-                        )
-                      : Text(
-                          '${i + 1}',
-                          style: const TextStyle(
-                            color: HomeColors.textSecondary,
-                            fontWeight: FontWeight.w600,
+        if (target <= 7)
+          Row(
+            children: List.generate(
+              target,
+              (i) => Expanded(
+                child: Container(
+                  height: 44,
+                  margin: EdgeInsets.only(right: i == target - 1 ? 0 : 6),
+                  decoration: BoxDecoration(
+                    color: i < progressCount
+                        ? (expired
+                              ? const Color(0xFFADB4BC)
+                              : const Color(0xFF347DF4))
+                        : const Color(0xFFF0F2F5),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Center(
+                    child: i < progressCount
+                        ? Icon(
+                            Icons.face_retouching_natural,
+                            color: Colors.white,
+                            size: 22,
+                          )
+                        : Text(
+                            '${i + 1}',
+                            style: const TextStyle(
+                              color: HomeColors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+          )
+        else
+          LinearProgressIndicator(value: progressCount / target),
         const SizedBox(height: 12),
         Container(
           width: double.infinity,
@@ -389,13 +427,8 @@ class _ProgressPanel extends StatelessWidget {
           child: Text(
             expired
                 ? 'ⓘ Срок закончился ${_expiredDateLabel(expiresAt)}. Награда не начислена, но XP за каждую оплату остался у вас.'
-                : '◷ До конца: ${widgetDaysLeft(progress)}',
-            style: TextStyle(
-              color: expired
-                  ? HomeColors.textSecondary
-                  : const Color(0xFF347DF4),
-              fontSize: 13,
-            ),
+                : '◷ До конца: ${_timeLeft(expiresAt)}',
+            style: TextStyle(color: const Color(0xFF347DF4), fontSize: 13),
           ),
         ),
       ],
@@ -403,8 +436,14 @@ class _ProgressPanel extends StatelessWidget {
   );
 }
 
-String widgetDaysLeft(double progress) =>
-    progress >= .6 ? '2 дня 14 часов 08 минут' : '9 дней';
+String _timeLeft(DateTime end) {
+  final minutes = end.difference(DateTime.now()).inMinutes.clamp(0, 9999999);
+  return '${minutes ~/ 1440} д ${minutes ~/ 60 % 24} ч ${minutes % 60} мин';
+}
+
+const _panelShadow = [
+  BoxShadow(color: Color(0x12000000), blurRadius: 18, offset: Offset(0, 6)),
+];
 
 String _periodLabel(Challenge c) {
   final end = c.expiresAt;
@@ -459,6 +498,7 @@ class _DetailsPanel extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
+      boxShadow: _panelShadow,
     ),
     child: Column(
       children: [
@@ -468,7 +508,6 @@ class _DetailsPanel extends StatelessWidget {
           title: 'Условие',
           value: _condition(challenge),
         ),
-        const Divider(height: 1, color: Color(0xFFE1E4E8)),
         _DetailRow(
           icon: Icons.calendar_today_outlined,
           color: const Color(0xFF347DF4),
@@ -477,12 +516,13 @@ class _DetailsPanel extends StatelessWidget {
               ? _periodLabel(challenge)
               : '${challenge.daysLeft} дней с момента участия',
         ),
-        const Divider(height: 1, color: Color(0xFFE1E4E8)),
         _DetailRow(
           icon: Icons.card_giftcard_outlined,
           color: const Color(0xFF8759FF),
           title: 'Награда',
-          value: '+${challenge.xpReward} XP и промокод −20% на такси',
+          value: challenge.rewardTitle.isEmpty
+              ? '+${challenge.xpReward} XP'
+              : challenge.rewardTitle,
           last: true,
         ),
       ],

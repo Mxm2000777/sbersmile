@@ -6,6 +6,7 @@ import 'package:hti8/core/mock_game_service.dart';
 import 'package:hti8/core/models.dart';
 import 'package:hti8/main.dart';
 import 'package:hti8/pages/achievement_claim_page.dart';
+import 'package:hti8/pages/smile_payment_page.dart';
 
 void main() {
   testWidgets(
@@ -68,7 +69,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Продолжить'));
       await tester.pumpAndSettle();
-      expect(find.text('Дата получения'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Получено \d')), findsOneWidget);
       expect(find.text('Забрать награду'), findsNothing);
       await tester.tap(find.byTooltip('Назад'));
       await tester.pumpAndSettle();
@@ -89,6 +90,13 @@ void main() {
       expect(find.text('Пока нет полученных достижений'), findsOneWidget);
       await tester.ensureVisible(find.text('Оплатить'));
       await tester.tap(find.text('Оплатить'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SmilePaymentPage), findsOneWidget);
+      await tester.tap(find.byTooltip('Назад'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Челленджи'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Доступные'));
       await tester.pumpAndSettle();
       expect(find.text('Улыбка на все случаи'), findsNWidgets(2));
       expect(find.text('Неделя улыбок'), findsNothing);

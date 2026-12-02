@@ -86,23 +86,23 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
   Widget build(BuildContext context) => Theme(
     data: AppTheme.light,
     child: Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        backgroundColor: Colors.white,
         title: const Text(
           'Достижение',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
-        leading: IconButton.filledTonal(
+        leading: IconButton(
           tooltip: 'Назад',
-          style: IconButton.styleFrom(backgroundColor: Colors.white),
           icon: const Icon(Icons.chevron_left_rounded),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(Routes.activity),
         ),
         actions: [
           Builder(
-            builder: (buttonContext) => IconButton.filledTonal(
+            builder: (buttonContext) => IconButton(
               tooltip: 'Поделиться',
-              style: IconButton.styleFrom(backgroundColor: Colors.white),
               icon: const Icon(Icons.ios_share_rounded, size: 20),
               onPressed: () => _share(buttonContext),
             ),
@@ -141,26 +141,16 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(24, 60, 24, 28),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -0.25),
-                    radius: 0.75,
-                    stops: const [0, 0.85],
-                    colors: [color.withValues(alpha: 0.25), Colors.white],
-                  ),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Column(
                   children: [
-                    AchievementBadge(achievement: a, size: 120),
-                    const SizedBox(height: 26),
+                    AchievementSpotlight(icon: achievementIcon(a)),
                     Text(
                       a.title,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 24,
+                        fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -171,14 +161,14 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                       style: const TextStyle(
                         fontSize: 16,
                         color: HomeColors.textSecondary,
-                        height: 1.3,
+                        height: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 4,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: a.unlocked
@@ -221,7 +211,7 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 26),
               _card(
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,7 +247,7 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                                       decoration: BoxDecoration(
                                         color: i < a.current
                                             ? color
-                                            : HomeColors.background,
+                                            : const Color(0xFFEFF1F4),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                     ),
@@ -301,11 +291,7 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                       HomeColors.sberGreen,
                       HomeColors.greenSoft,
                     ),
-                    const Divider(
-                      height: 28,
-                      indent: 48,
-                      color: Color(0xFFE1E4E9),
-                    ),
+                    const Divider(height: 32, color: Color(0xFFE1E4E9)),
                     _row(
                       Icons.card_giftcard_outlined,
                       'Награда',
@@ -313,26 +299,13 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                       color,
                       color.withValues(alpha: 0.1),
                     ),
-                    if (received != null) ...[
-                      const Divider(
-                        height: 28,
-                        indent: 48,
-                        color: Color(0xFFE1E4E9),
-                      ),
-                      _row(
-                        Icons.calendar_today_outlined,
-                        'Дата получения',
-                        achievementDate(received),
-                        HomeColors.blueIcon,
-                        const Color(0xFFE8F1FF),
-                      ),
-                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 28),
               if (!a.unlocked)
                 Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8F1FF),
@@ -349,7 +322,10 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                       Expanded(
                         child: Text(
                           'Достижение засчитается автоматически\nничего нажимать не нужно',
-                          style: TextStyle(fontSize: 13),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: HomeColors.blueIcon,
+                          ),
                         ),
                       ),
                     ],
@@ -359,7 +335,7 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                 FilledButton.icon(
                   onPressed: _claiming ? null : _claim,
                   style: FilledButton.styleFrom(
-                    backgroundColor: color,
+                    backgroundColor: HomeColors.sberGreen,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(56),
                     shape: RoundedRectangleBorder(
@@ -376,7 +352,7 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                   onPressed: () =>
                       context.push(Routes.rewardPromocode(rewardId)),
                   style: FilledButton.styleFrom(
-                    backgroundColor: color,
+                    backgroundColor: HomeColors.sberGreen,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(56),
                     shape: RoundedRectangleBorder(
@@ -399,14 +375,8 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
     ),
   );
 
-  Widget _card(Widget child) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: child,
-  );
+  Widget _card(Widget child) =>
+      Padding(padding: const EdgeInsets.all(16), child: child);
 
   Widget _row(
     IconData icon,
@@ -432,16 +402,10 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                color: HomeColors.textSecondary,
-                fontSize: 13,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 3),
-            Text(
-              text,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-            ),
+            Text(text, style: const TextStyle(fontSize: 13)),
           ],
         ),
       ),

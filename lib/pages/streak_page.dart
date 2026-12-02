@@ -55,6 +55,7 @@ class _StreakPageState extends State<StreakPage> {
   @override
   Widget build(BuildContext context) {
     final theme = ThemeData(
+      fontFamily: AppTheme.fontFamily,
       brightness: Brightness.light,
       scaffoldBackgroundColor: HomeColors.background,
       colorScheme: ColorScheme.fromSeed(seedColor: _orange),

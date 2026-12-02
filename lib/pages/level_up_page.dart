@@ -18,6 +18,7 @@ class LevelUpPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ThemeData(
+      fontFamily: AppTheme.fontFamily,
       brightness: Brightness.light,
       colorScheme: ColorScheme.fromSeed(seedColor: HomeColors.sberGreen),
     );

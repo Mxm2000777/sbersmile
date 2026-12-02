@@ -55,6 +55,7 @@ class _LevelPageState extends State<LevelPage> {
   @override
   Widget build(BuildContext context) {
     final theme = ThemeData(
+      fontFamily: AppTheme.fontFamily,
       brightness: Brightness.light,
       scaffoldBackgroundColor: HomeColors.background,
       colorScheme: ColorScheme.fromSeed(seedColor: HomeColors.sberGreen),

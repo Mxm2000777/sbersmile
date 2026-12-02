@@ -126,8 +126,10 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: Routes.activityChallenges,
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: ActivityPage(showAvailable: true)),
+          pageBuilder: (context, state) => NoTransitionPage(
+            key: state.pageKey,
+            child: const ActivityPage(showAvailable: true),
+          ),
         ),
         GoRoute(
           path: '/achievements/:id',

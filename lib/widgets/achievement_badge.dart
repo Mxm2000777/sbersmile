@@ -15,7 +15,7 @@ IconData achievementIcon(Achievement a) => switch (a.category) {
   'star' => Icons.star_border_rounded,
   'fire' => Icons.local_fire_department_outlined,
   'flag' => Icons.flag_outlined,
-  'crown' => Icons.workspace_premium_outlined,
+  'crown' => Icons.emoji_events_outlined,
   'clock' => Icons.schedule_rounded,
   'cart' => Icons.shopping_cart_outlined,
   'map' => Icons.map_outlined,
@@ -41,32 +41,85 @@ String achievementDate(DateTime date) {
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
+class AchievementSpotlight extends StatelessWidget {
+  const AchievementSpotlight({super.key, required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: 270,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(-0.15, -0.05),
+                  radius: 0.42,
+                  colors: [
+                    Color(0xB737D8B1),
+                    Color(0x4137D8B1),
+                    Color(0x0037D8B1),
+                  ],
+                  stops: [0.2, 0.62, 1],
+                ),
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0.1, 0.12),
+                  radius: 0.43,
+                  colors: [
+                    Color(0xFFA3F136),
+                    Color(0x9BA3F136),
+                    Color(0x00A3F136),
+                  ],
+                  stops: [0.34, 0.62, 1],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: 136,
+            height: 136,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 34, color: const Color(0xFF20CA45)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class AchievementBadge extends StatelessWidget {
   final Achievement achievement;
   final double size;
-  final bool golden;
 
   const AchievementBadge({
     super.key,
     required this.achievement,
     this.size = 56,
-    this.golden = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = golden
-        ? const Color(0xFFFFC517)
-        : achievementColor(achievement);
-    final locked = achievement.locked && !golden;
+    final color = achievementColor(achievement);
+    final locked = achievement.locked;
     return ExcludeSemantics(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Opacity(
-            opacity: !golden && size > 60 && !achievement.unlocked && !locked
-                ? 0.65
-                : 1,
+            opacity: size > 60 && !achievement.unlocked && !locked ? 0.65 : 1,
             child: Container(
               width: size,
               height: size,
@@ -80,11 +133,7 @@ class AchievementBadge extends StatelessWidget {
                       ? [const Color(0xFFE6E9EE), const Color(0xFFE6E9EE)]
                       : [
                           color,
-                          Color.lerp(
-                            color,
-                            golden ? const Color(0xFFFFE875) : Colors.white,
-                            0.4,
-                          )!,
+                          Color.lerp(color, _badgeHighlight(achievement), 0.4)!,
                         ],
                 ),
               ),
@@ -125,3 +174,11 @@ class AchievementBadge extends StatelessWidget {
     );
   }
 }
+
+Color _badgeHighlight(Achievement achievement) =>
+    switch (achievement.category) {
+      'smile' || 'star' => const Color(0xFF40EBCA),
+      'fire' => const Color(0xFFFFBF55),
+      'crown' => const Color(0xFFFFF17E),
+      _ => Colors.white,
+    };

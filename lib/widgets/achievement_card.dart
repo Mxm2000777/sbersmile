@@ -18,8 +18,8 @@ class AchievementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = achievement;
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
+      color: const Color(0xFFF6F7F8),
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -78,7 +78,7 @@ class AchievementCard extends StatelessWidget {
                     color: a.claimed
                         ? HomeColors.sberGreenDark
                         : achievementColor(a),
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 )
               else ...[
@@ -87,8 +87,11 @@ class AchievementCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: a.progress.clamp(0.0, 1.0),
                     minHeight: 6,
+                    borderRadius: BorderRadius.circular(4),
                     color: achievementColor(a),
-                    backgroundColor: HomeColors.background,
+                    backgroundColor: a.locked
+                        ? const Color(0xFFEFF1F4)
+                        : const Color(0xFFE5EEFD),
                     semanticsLabel:
                         'Прогресс ${a.title}: ${a.current} из ${a.target}',
                   ),

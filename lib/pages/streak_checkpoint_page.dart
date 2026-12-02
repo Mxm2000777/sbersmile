@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_router.dart';
+import '../core/app_theme.dart';
 import '../core/models.dart';
 import '../widgets/falling_confetti.dart';
 
@@ -18,6 +19,7 @@ class StreakCheckpointPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ThemeData(
+      fontFamily: AppTheme.fontFamily,
       brightness: Brightness.light,
       colorScheme: ColorScheme.fromSeed(seedColor: _orange),
     );
