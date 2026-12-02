@@ -1,44 +1,24 @@
 package user
 
 import (
-	"errors"
+	"time"
+
+	"gorm.io/gorm"
 
 	"sbersmile/models"
 )
 
-// ErrUsernameRequired — бизнес-ошибка валидации.
-var ErrUsernameRequired = errors.New("username is required")
+type Service struct{ repo *Repository }
 
-// Service — бизнес-логика пользователей. Не знает ни про Fiber, ни про GORM.
-type Service struct {
-	repo *Repository
+func NewService(repo *Repository) *Service { return &Service{repo: repo} }
+
+func (s *Service) Get(id uint) (*models.User, error) { return s.repo.FindByID(id) }
+func (s *Service) List(limit int) ([]models.User, error) { return s.repo.List(limit) }
+func (s *Service) Create(in CreateInput) (*models.User, error) { return s.repo.Create(in) }
+
+func (s *Service) AddXP(id uint, delta int64) (int, bool, error) { return s.repo.AddXP(id, delta) }
+func (s *Service) AddXPInTx(tx *gorm.DB, id uint, delta int64) (int, bool, error) {
+	return s.repo.AddXPInTx(tx, id, delta)
 }
-
-func NewService(repo *Repository) *Service {
-	return &Service{repo: repo}
-}
-
-// List — список пользователей (по убыванию XP — готовый рейтинг).
-func (s *Service) List() ([]models.User, error) {
-	return s.repo.FindAll()
-}
-
-// Register — регистрация по внешнему ID (sber_id / phone).
-// Идемпотентна: повторный вызов с тем же ExternalID вернёт существующего.
-func (s *Service) Register(externalID, username string) (*models.User, error) {
-	if username == "" {
-		return nil, ErrUsernameRequired
-	}
-
-	if existing, err := s.repo.FindByExternalID(externalID); err != nil {
-		return nil, err
-	} else if existing != nil {
-		return existing, nil
-	}
-
-	u := &models.User{ExternalID: externalID, Username: username}
-	if err := s.repo.Create(u); err != nil {
-		return nil, err
-	}
-	return u, nil
-}
+func (s *Service) UpdateStreak(id uint, at time.Time) (int, error) { return s.repo.UpdateStreak(id, at) }
+func (s *Service) TeamIDs(creatorID uint) ([]uint, error) { return s.repo.TeamIDs(creatorID) }

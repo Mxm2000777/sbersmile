@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<title>Test · User</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+	<nav class="mb-4">
+		<a class="btn btn-sm btn-outline-secondary" href="/index.html">← Users</a>
+		<a class="btn btn-sm btn-outline-secondary" href="/rating.html">Rating</a>
+	</nav>
+
+	<div id="profile"></div>
+
+	<hr>
+
+	<div class="row g-3">
+		<div class="col-lg-6">
+			<div class="card">
+				<div class="card-header">Действия (события)</div>
+				<div class="card-body d-grid gap-2">
+					<button class="btn btn-success" data-cat="payment">Оплата (+payment)</button>
+					<button class="btn btn-info"    data-cat="smile">Улыбка (+smile)</button>
+					<button class="btn btn-warning" data-cat="mission">Миссия (+mission)</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="col-lg-6">
+			<div class="card">
+				<div class="card-header">Челленджи</div>
+				<div class="card-body">
+					<div class="input-group mb-2">
+						<input class="form-control" id="challenge_id" placeholder="challenge_id">
+						<button class="btn btn-primary" id="start_ch">Старт</button>
+					</div>
+					<div class="small text-muted">Создай челлендж напрямую в БД: <code>INSERT INTO challenges ...</code></div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<hr>
+
+	<h5 class="mt-3">Достижения</h5>
+	<ul id="achievements" class="list-group"></ul>
+</div>
+
+<script type="module">
+import { api, toast, qs, h } from '/js/app.js';
+
+const userId = Number(qs('id'));
+if (!userId) {
+	document.body.innerHTML = '<div class="alert alert-danger m-3">Нужен ?id=</div>';
+}
+
+async function loadProfile() {
+	try {
+		const u = await api.get(`/users/${userId}`);
+		document.getElementById('profile').innerHTML = `
+			<h3>${u.Username} <small class="text-muted">#${u.ID}</small></h3>
+			<div class="d-flex gap-2 flex-wrap">
+				<span class="badge bg-primary">Level ${u.Level}</span>
+				<span class="badge bg-info text-dark">${u.XP} XP</span>
+				<span class="badge bg-warning text-dark">Streak ${u.Streak} (max ${u.MaxStreak})</span>
+				${u.ReferredByID ? `<span class="badge bg-secondary">referred by #${u.ReferredByID}</span>` : ''}
+			</div>`;
+	} catch (e) {
+		document.getElementById('profile').innerHTML =
+			`<div class="alert alert-danger">${e.message}</div>`;
+	}
+}
+
+async function loadAchievements() {
+	try {
+		const list = await api.get(`/users/${userId}/achievements`);
+		const el = document.getElementById('achievements');
+		el.innerHTML = '';
+		if (!list.length) {
+			el.append(h('li', { className: 'list-group-item text-muted' }, 'Нет ачивок'));
+			return;
+		}
+		for (const a of list) {
+			const pct = a.TargetCount ? Math.min(100, Math.round((a.Progress / a.TargetCount) * 100)) : 0;
+			const done = !!a.CompletedAt;
+			el.append(h('li', { className: 'list-group-item' },
+				h('div', { className: 'd-flex justify-content-between' },
+					h('strong', {}, `${done ? '✅' : '⬜'} ${a.Name}`),
+					h('small', { className: 'text-muted' }, `${a.Progress}/${a.TargetCount} · +${a.XPReward} XP`),
+				),
+				h('div', { className: 'progress mt-1', style: 'height:6px' },
+					h('div', { className: `progress-bar ${done ? 'bg-success' : 'bg-primary'}`, style: `width:${pct}%` }),
+				),
+			));
+		}
+	} catch (e) {
+		toast(e.message, false);
+	}
+}
+
+document.querySelectorAll('[data-cat]').forEach((btn) => {
+	btn.addEventListener('click', async () => {
+		try {
+			await api.post('/events', {
+				user_id: userId,
+				category: btn.dataset.cat,
+				event_id: `${btn.dataset.cat}-${userId}-${Date.now()}`,
+			});
+			toast(`Отправлено: ${btn.dataset.cat}`);
+			await Promise.all([loadProfile(), loadAchievements()]);
+		} catch (e) {
+			toast(e.message, false);
+		}
+	});
+});
+
+document.getElementById('start_ch').addEventListener('click', async () => {
+	const cid = Number(document.getElementById('challenge_id').value);
+	if (!cid) return toast('Введи challenge_id', false);
+	try {
+		await api.post(`/users/${userId}/challenges/${cid}/start`, {});
+		toast('Челлендж стартовал');
+	} catch (e) {
+		toast(e.message, false);
+	}
+});
+
+if (userId) Promise.all([loadProfile(), loadAchievements()]);
+</script>
+</body>
+</html>

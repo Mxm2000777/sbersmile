@@ -2,8 +2,6 @@ package models
 
 import "gorm.io/gorm"
 
-// All — список всех моделей для AutoMigrate.
-// Новую модель добавляем сюда один раз, чтобы не забыть мигрировать.
 func All() []interface{} {
 	return []interface{}{
 		&User{},
@@ -12,6 +10,8 @@ func All() []interface{} {
 		&UserAchievementProgress{},
 		&UserChallengeProgress{},
 		&Friendship{},
+		&ChallengeReward{},
+		&ProcessedEvent{},
 	}
 }
 

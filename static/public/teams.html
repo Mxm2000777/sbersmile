@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<title>Admin · Teams</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+	<h3 class="mb-4">Команды</h3>
+	<button class="btn btn-sm btn-outline-secondary mb-3" id="refresh">Обновить</button>
+	<div id="teams"></div>
+</div>
+
+<script type="module">
+import { api, toast, h } from '/js/app.js';
+
+async function load() {
+	try {
+		const list = await api.get('/teams');
+		const root = document.getElementById('teams');
+		root.innerHTML = '';
+		if (!list.length) {
+			root.innerHTML = '<div class="alert alert-info">Пока никто не пригласил друзей</div>';
+			return;
+		}
+		for (const t of list) {
+			const card = document.createElement('div');
+			card.className = 'card mb-3 shadow-sm';
+
+			const header = document.createElement('div');
+			header.className = 'card-header d-flex justify-content-between';
+			header.append(
+				h('span', {},
+					h('strong', {}, t.Creator.Username), ' ',
+					h('small', { className: 'text-muted' }, `#${t.Creator.ID} · ${t.Creator.City || '—'}`)),
+				h('span', { className: 'badge bg-primary' }, `${t.Members.length} в команде`),
+			);
+			card.appendChild(header);
+
+			const ul = document.createElement('ul');
+			ul.className = 'list-group list-group-flush';
+			for (const m of t.Members) {
+				const li = document.createElement('li');
+				li.className = 'list-group-item d-flex justify-content-between';
+				li.append(
+					h('span', {}, m.Username, ' ', h('small', { className: 'text-muted' }, `#${m.ID}`)),
+					h('span', { className: 'badge bg-secondary' }, `lvl ${m.Level} · ${m.XP} XP`),
+				);
+				ul.appendChild(li);
+			}
+			card.appendChild(ul);
+			root.appendChild(card);
+		}
+	} catch (e) { toast(e.message, false); }
+}
+
+document.getElementById('refresh').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>

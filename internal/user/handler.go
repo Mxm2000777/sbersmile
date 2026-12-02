@@ -1,61 +1,64 @@
 package user
 
 import (
-	"errors"
+	"strconv"
 
 	"github.com/gofiber/fiber/v3"
 )
 
-// Handler — HTTP-транспорт. Только парсинг запроса и формирование ответа.
-type Handler struct {
-	svc *Service
-}
+type Handler struct{ svc *Service }
 
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
-}
+func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// RegisterRoutes вешает эндпоинты модуля на переданную группу.
 func (h *Handler) RegisterRoutes(r fiber.Router) {
 	r.Get("/users", h.List)
 	r.Post("/users", h.Create)
+	r.Get("/users/:id", h.GetProfile)
 }
 
-type createRequest struct {
-	ExternalID string `json:"external_id" form:"external_id"`
-	Username   string `json:"username"      form:"username"`
-}
-
-// List — GET /users
 func (h *Handler) List(c fiber.Ctx) error {
-	users, err := h.svc.List()
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	list, err := h.svc.List(limit)
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"success": false, "error": "failed to list users",
-		})
+		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
-	return c.JSON(fiber.Map{"success": true, "users": users})
+	return c.JSON(list)
 }
 
-// Create — POST /users
-func (h *Handler) Create(c fiber.Ctx) error {
-	var req createRequest
-	if err := c.Bind().Body(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"success": false, "error": "invalid request body",
-		})
-	}
+type createReq struct {
+	ExternalID string `json:"external_id"`
+	Username   string `json:"username"`
+	Password   string `json:"password"`
+	City       string `json:"city"`
+	RefCode    string `json:"ref_code"`
+}
 
-	u, err := h.svc.Register(req.ExternalID, req.Username)
-	if errors.Is(err, ErrUsernameRequired) {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"success": false, "error": err.Error(),
-		})
+func (h *Handler) Create(c fiber.Ctx) error {
+	var req createReq
+	if err := c.Bind().Body(&req); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
+	u, err := h.svc.Create(CreateInput{
+		ExternalID: req.ExternalID,
+		Username:   req.Username,
+		Password:   req.Password,
+		City:       req.City,
+		RefCode:    req.RefCode,
+	})
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"success": false, "error": "failed to create user",
-		})
+		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
-	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"success": true, "user": u})
+	return c.Status(fiber.StatusCreated).JSON(u)
+}
+
+func (h *Handler) GetProfile(c fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "bad id")
+	}
+	u, err := h.svc.Get(uint(id))
+	if err != nil {
+		return fiber.NewError(fiber.StatusNotFound, err.Error())
+	}
+	return c.JSON(u)
 }

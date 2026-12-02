@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<title>Test · Rating</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+	<nav class="mb-4">
+		<a class="btn btn-sm btn-outline-secondary" href="/index.html">Users</a>
+	</nav>
+
+	<div class="row g-3">
+		<div class="col-md-6">
+			<div class="card">
+				<div class="card-header">Топ по уровню</div>
+				<ul class="list-group list-group-flush" id="by-level"></ul>
+			</div>
+		</div>
+		<div class="col-md-6">
+			<div class="card">
+				<div class="card-header">Топ по серии</div>
+				<ul class="list-group list-group-flush" id="by-streak"></ul>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script type="module">
+import { api, toast, h } from '/js/app.js';
+
+async function load(target, path, metric) {
+	try {
+		const list = await api.get(path);
+		const el = document.getElementById(target);
+		el.innerHTML = '';
+		if (!list.length) {
+			el.append(h('li', { className: 'list-group-item text-muted' }, 'Пусто'));
+			return;
+		}
+		list.forEach((u, i) => {
+			el.append(h('li', { className: 'list-group-item d-flex justify-content-between' },
+				h('a', { href: `/user.html?id=${u.ID}` }, `${i + 1}. ${u.Username || '#' + u.ID}`),
+				h('span', { className: 'badge bg-secondary' }, metric(u)),
+			));
+		});
+	} catch (e) {
+		toast(e.message, false);
+	}
+}
+
+load('by-level', '/rating/level?limit=20', (u) => `lvl ${u.Level} · ${u.XP} XP`);
+load('by-streak', '/rating/streak?limit=20', (u) => `max ${u.MaxStreak}`);
+</script>
+</body>
+</html>

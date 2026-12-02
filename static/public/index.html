@@ -1,36 +1,106 @@
 <!DOCTYPE html>
-<html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>Fiber Boilerplate</title>
-		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/js/bootstrap.min.js"></script>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css" rel="stylesheet"></link>
-	</head>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<title>Admin · Дашборд</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+	<h3 class="mb-4">Админ · Метрики</h3>
 
-	<body>
-		<div class="container">
-			<div class="text-center">
-				<img src="/img/logo.svg" class="img-fluid" width="300px" />
-			</div>
-			<h4>Add user</h4>
-			<form class="input-group mb-3">
-				<input
-					type="text"
-					class="form-control"
-					placeholder="Username"
-					id="user"
-				/>
-				<div class="input-group-append">
-					<button class="btn btn-outline-primary" type="submit" id="add_user">
-						Add User
-					</button>
+	<div class="row g-3 mb-4">
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm">
+				<div class="card-body">
+					<div class="text-muted small">MAU (30 дней)</div>
+					<div class="display-6" id="mau">—</div>
 				</div>
-			</form>
-			<h4>Users</h4>
-			<ul class="list-group" id="users"></ul>
+			</div>
 		</div>
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm">
+				<div class="card-body">
+					<div class="text-muted small">Retention D7</div>
+					<div class="display-6" id="d7">—</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm">
+				<div class="card-body">
+					<div class="text-muted small">Retention D30</div>
+					<div class="display-6" id="d30">—</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm">
+				<div class="card-body">
+					<div class="text-muted small">Доля улыбок в оплатах</div>
+					<div class="display-6" id="smile">—</div>
+				</div>
+			</div>
+		</div>
+	</div>
 
-		<script src="/js/app.js"></script>
-	</body>
+	<div class="row g-3 mb-4">
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm border-start border-4 border-success">
+				<div class="card-body">
+					<div class="text-muted small">Вовлечённость (ачивки)</div>
+					<div class="display-6" id="eng">—</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm">
+				<div class="card-body">
+					<div class="text-muted small">Всего пользователей</div>
+					<div class="h3" id="users">—</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm">
+				<div class="card-body">
+					<div class="text-muted small">Всего событий</div>
+					<div class="h3" id="events">—</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-md-3">
+			<div class="card h-100 shadow-sm">
+				<div class="card-body">
+					<div class="text-muted small">Выдано достижений</div>
+					<div class="h3" id="done">—</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<button class="btn btn-outline-secondary btn-sm" id="refresh">Обновить</button>
+</div>
+
+<script type="module">
+import { api, pct, toast } from '/js/app.js';
+
+async function load() {
+	try {
+		const m = await api.get('/metrics');
+		document.getElementById('mau').textContent = m.mau;
+		document.getElementById('d7').textContent = pct(m.retention_d7);
+		document.getElementById('d30').textContent = pct(m.retention_d30);
+		document.getElementById('smile').textContent = pct(m.smile_share);
+		document.getElementById('eng').textContent = pct(m.engagement);
+		document.getElementById('users').textContent = m.total_users;
+		document.getElementById('events').textContent = m.total_events;
+		document.getElementById('done').textContent = m.completed_achievements;
+	} catch (e) { toast(e.message, false); }
+}
+
+document.getElementById('refresh').addEventListener('click', load);
+load();
+</script>
+</body>
 </html>

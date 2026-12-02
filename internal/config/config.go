@@ -37,12 +37,14 @@ func Load() Config {
 		Port:    getEnv("APP_PORT", ":3000"),
 		Prefork: getEnv("APP_PREFORK", "false") == "true",
 		Database: DatabaseConfig{
-			Host:     getEnv("DB_HOST", "localhost"),
+			Host:     getEnv("DB_HOST", "ep-small-king-bimc30xy-pooler.c-5.ap-southeast-1.aws.neon.tech"),
 			Port:     getEnv("DB_PORT", "5432"),
-			User:     getEnv("DB_USER", "postgres"),
-			Password: getEnv("DB_PASSWORD", "-464906404postgresql"),
-			Name:     getEnv("DB_NAME", "sbersmile"),
-			SSLMode:  getEnv("DB_SSLMODE", "disable"),
+			User:     getEnv("DB_USER", "neondb_owner"),
+			Password: getEnv("DB_PASSWORD", "npg_pVvPmDNCE58j"),
+			Name:     getEnv("DB_NAME", "neondb"),
+			SSLMode:  getEnv("DB_SSLMODE", "require"),
+	
+
 		},
 	}
 }
