@@ -48,6 +48,38 @@ final class HttpGameService implements GameService {
 
   void close() => _client.close();
 
+  Future<Map<String, String>> getDemoUsers() => _request(
+    'GET',
+    ['admin', 'users'],
+    (json) => {
+      for (final user in json as List<Object?>)
+        (user as Map<String, Object?>)['id'] as String: user['name'] as String,
+    },
+  );
+
+  Future<void> publishDemoChallenge(Map<String, Object?> challenge) =>
+      _request('POST', ['admin', 'challenges'], (_) {}, body: challenge);
+
+  Future<(int, int, int)> simulateDemoPayment({
+    required String userId,
+    required String eventId,
+    required int amountKopecks,
+  }) => _request(
+    'POST',
+    ['admin', 'test-payments'],
+    (json) {
+      final result = json as Map<String, Object?>;
+      final profile = GameApiJson.profile(result['profile']);
+      final streak = GameApiJson.streak(result['streak']);
+      return (result['xp_gained'] as int, profile.xp, streak.currentStreak);
+    },
+    body: {
+      'user_id': userId,
+      'event_id': eventId,
+      'amount_kopecks': amountKopecks,
+    },
+  );
+
   Future<void> registerWebPush(Map<String, Object?> subscription) =>
       _request<void>(
         'POST',

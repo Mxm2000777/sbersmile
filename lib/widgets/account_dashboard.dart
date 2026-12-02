@@ -25,7 +25,7 @@ class AccountDashboard extends StatelessWidget {
   final VoidCallback onAchievements;
   final VoidCallback onRating;
   final VoidCallback onSettings;
-  final VoidCallback onPayment;
+  final VoidCallback? onPayment;
   final bool processingPayment;
 
   @override
@@ -188,19 +188,21 @@ class AccountDashboard extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 12),
-      ProfilePanel(
-        child: ProfileButton(
-          label: processingPayment
-              ? 'Начисляем XP…'
-              : overview.canCollectPaymentXp
-              ? 'Оплата +50 XP'
-              : 'XP за оплату начислены',
-          onPressed: !processingPayment && overview.canCollectPaymentXp
-              ? onPayment
-              : null,
+      if (onPayment != null) ...[
+        const SizedBox(height: 12),
+        ProfilePanel(
+          child: ProfileButton(
+            label: processingPayment
+                ? 'Начисляем XP…'
+                : overview.canCollectPaymentXp
+                ? 'Оплата +50 XP'
+                : 'XP за оплату начислены',
+            onPressed: !processingPayment && overview.canCollectPaymentXp
+                ? onPayment
+                : null,
+          ),
         ),
-      ),
+      ],
     ],
   );
 }

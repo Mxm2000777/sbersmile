@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/firebase_game.dart';
 import '../core/game_notifications.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
@@ -169,7 +170,7 @@ class _AccountPageState extends State<AccountPage> {
                   onAchievements: () => _open(Routes.activity),
                   onRating: () => _open(Routes.rating, extra: true),
                   onSettings: () => _settings(account),
-                  onPayment: _payment,
+                  onPayment: usesFirebaseGame ? null : _payment,
                   processingPayment: _processingPayment,
                 ),
               ),

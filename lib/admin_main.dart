@@ -1,0 +1,293 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/app_theme.dart';
+import 'core/firebase_game.dart';
+import 'core/http_game_service.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    MaterialApp(
+      title: 'СберУлыбка — управление демо',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: const _AdminPage(),
+    ),
+  );
+}
+
+class _AdminPage extends StatefulWidget {
+  const _AdminPage();
+
+  @override
+  State<_AdminPage> createState() => _AdminPageState();
+}
+
+class _AdminPageState extends State<_AdminPage> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _amount = TextEditingController(text: '150');
+  final _title = TextEditingController(text: 'Две оплаты улыбкой');
+  final _target = TextEditingController(text: '2');
+  final _days = TextEditingController(text: '7');
+  final _reward = TextEditingController(text: 'Демо-промокод');
+  final _random = Random.secure();
+  FirebaseAuth? _auth;
+  HttpGameService? _api;
+  Map<String, String> _users = {};
+  String? _selected;
+  String? _message;
+  (String, int, String)? _pendingPayment;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _api?.close();
+    for (final controller in [
+      _email,
+      _password,
+      _amount,
+      _title,
+      _target,
+      _days,
+      _reward,
+    ]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _perform(Future<String> Function() operation) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      _message = await operation();
+    } on FirebaseAuthException {
+      _message = 'Не удалось войти. Проверьте адрес и пароль.';
+    } on GameApiException catch (error) {
+      _message = error.statusCode == 403
+          ? 'У этой учётной записи нет доступа к админке.'
+          : 'Запрос не выполнен. Проверьте данные и повторите.';
+    } catch (error) {
+      debugPrint('Admin request failed: ${error.runtimeType}');
+      _message = 'Не удалось связаться с Firebase. Проверьте запуск стенда.';
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<String> _signIn() async {
+    final auth = _auth ??= await initializeGameAuth();
+    final credentials = await auth.signInWithEmailAndPassword(
+      email: _email.text.trim(),
+      password: _password.text,
+    );
+    if (!mounted) return '';
+    _password.clear();
+    final user = credentials.user!;
+    if ((await user.getIdTokenResult(true)).claims?['admin'] != true) {
+      await auth.signOut();
+      return 'У этой учётной записи нет доступа к админке.';
+    }
+    final api = HttpGameService(
+      baseUrl: Uri.parse(gameApiBaseUrl),
+      accessToken: () => auth.currentUser?.getIdToken(),
+    );
+    try {
+      _users = await api.getDemoUsers();
+    } catch (_) {
+      api.close();
+      rethrow;
+    }
+    if (mounted) {
+      _api = api;
+    } else {
+      api.close();
+    }
+    return 'Вход выполнен.';
+  }
+
+  Future<String> _signOut() async {
+    await _auth?.signOut();
+    _api?.close();
+    _api = null;
+    _pendingPayment = null;
+    _selected = null;
+    _users = {};
+    return 'Вы вышли из админки.';
+  }
+
+  Future<String> _publish() async {
+    final title = _title.text.trim();
+    final reward = _reward.text.trim();
+    final target = int.tryParse(_target.text);
+    final days = int.tryParse(_days.text);
+    if (title.isEmpty ||
+        reward.isEmpty ||
+        target == null ||
+        target < 1 ||
+        target > 100 ||
+        days == null ||
+        days < 1 ||
+        days > 90) {
+      return 'Укажите название, награду, число оплат от 1 до 100 и срок от 1 до 90 дней.';
+    }
+    await _api!.publishDemoChallenge({
+      'title': title,
+      'description': 'Цель челленджа — $target оплат улыбкой.',
+      'payment_target': target,
+      'reward_title': reward,
+      'xp_reward': 25,
+      'expires_at': DateTime.now()
+          .toUtc()
+          .add(Duration(days: days))
+          .toIso8601String(),
+    });
+    return 'Челлендж «$title» опубликован.';
+  }
+
+  Future<String> _pay() async {
+    final selected = _selected;
+    final rubles = int.tryParse(_amount.text);
+    if (selected == null || rubles == null || rubles < 1 || rubles > 1000000) {
+      return 'Выберите участника и укажите целую сумму от 1 до 1 000 000 ₽.';
+    }
+    final previous = _pendingPayment;
+    final eventId =
+        previous != null && previous.$1 == selected && previous.$2 == rubles
+        ? previous.$3
+        : base64UrlEncode(List.generate(18, (_) => _random.nextInt(256)));
+    _pendingPayment = (selected, rubles, eventId);
+    final (gained, total, streak) = await _api!.simulateDemoPayment(
+      userId: selected,
+      eventId: eventId,
+      amountKopecks: rubles * 100,
+    );
+    _pendingPayment = null;
+    return 'Тестовая оплата записана. +$gained XP, всего $total XP, стрик $streak дн.';
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool password = false,
+    bool numeric = false,
+    int? maxLength,
+  }) => TextField(
+    controller: controller,
+    enabled: !_busy,
+    obscureText: password,
+    keyboardType: numeric ? TextInputType.number : TextInputType.text,
+    maxLength: maxLength,
+    decoration: InputDecoration(labelText: label),
+  );
+
+  Widget _section(String title, List<Widget> children) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Управление демо'),
+      actions: [
+        if (_api != null)
+          TextButton(
+            onPressed: _busy ? null : () => _perform(_signOut),
+            child: const Text('Выйти'),
+          ),
+      ],
+    ),
+    body: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_busy) const LinearProgressIndicator(),
+            if (_message case final message?)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Semantics(liveRegion: true, child: Text(message)),
+              ),
+            if (_api == null)
+              _section('Вход для команды', [
+                _field(_email, 'Электронная почта'),
+                _field(_password, 'Пароль', password: true),
+                FilledButton(
+                  onPressed: _busy ? null : () => _perform(_signIn),
+                  child: const Text('Войти'),
+                ),
+              ])
+            else ...[
+              _section('Тестовая оплата', [
+                DropdownButton<String>(
+                  isExpanded: true,
+                  value: _selected,
+                  hint: const Text('Выберите участника'),
+                  items: [
+                    for (final entry in _users.entries)
+                      DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(entry.value),
+                      ),
+                  ],
+                  onChanged: _busy || _users.isEmpty
+                      ? null
+                      : (value) => setState(() => _selected = value),
+                ),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _perform(() async {
+                          _users = await _api!.getDemoUsers();
+                          if (!_users.containsKey(_selected)) _selected = null;
+                          return _users.isEmpty
+                              ? 'Участник появится после заполнения профиля в приложении.'
+                              : 'Список участников обновлён.';
+                        }),
+                  child: const Text('Обновить список'),
+                ),
+                _field(_amount, 'Сумма в рублях', numeric: true),
+                FilledButton(
+                  onPressed: _busy || _selected == null
+                      ? null
+                      : () => _perform(_pay),
+                  child: const Text('Симулировать оплату улыбкой'),
+                ),
+              ]),
+              _section('Публикация челленджа', [
+                _field(_title, 'Название', maxLength: 100),
+                _field(_target, 'Цель по числу оплат', numeric: true),
+                _field(_days, 'Срок в днях', numeric: true),
+                _field(_reward, 'Награда', maxLength: 100),
+                FilledButton(
+                  onPressed: _busy ? null : () => _perform(_publish),
+                  child: const Text('Опубликовать'),
+                ),
+              ]),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
