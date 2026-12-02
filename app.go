@@ -1,50 +1,42 @@
 package main
 
 import (
-	"sbersmile/database"
-	"sbersmile/handlers"
-
-	"flag"
 	"log"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/logger"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/static"
-)
 
-var (
-	port = flag.String("port", ":3000", "Port to listen on")
-	prod = flag.Bool("prod", false, "Enable prefork in Production")
+	"sbersmile/internal/config"
+	"sbersmile/internal/database"
+	"sbersmile/internal/user"
 )
 
 func main() {
-	// Parse command-line flags
-	flag.Parse()
+	cfg := config.Load()
 
-	// Connected with database
-	database.Connect()
+	// Infrastructure: подключение к Postgres + миграции.
+	db := database.Connect(cfg.Database)
 
-	// Create fiber app
-	app := fiber.New(fiber.Config{})
+	// Feature-модули: собираем цепочку repository → service → handler.
+	userHandler := user.NewHandler(user.NewService(user.NewRepository(db)))
 
-	// Middleware
+	// HTTP-приложение.
+	app := fiber.New()
 	app.Use(recover.New())
 	app.Use(logger.New())
 
-	// Create a /api/v1 endpoint
 	v1 := app.Group("/api/v1")
+	userHandler.RegisterRoutes(v1)
 
-	// Bind handlers
-	v1.Get("/users", handlers.UserList)
-	v1.Post("/users", handlers.UserCreate)
-
-	// Setup static files
 	app.Get("/*", static.New("./static/public"))
+	app.Use(notFound)
 
-	// Handle not founds
-	app.Use(handlers.NotFound)
+	log.Fatal(app.Listen(cfg.Port, fiber.ListenConfig{EnablePrefork: cfg.Prefork}))
+}
 
-	// Listen on port 3000
-	log.Fatal(app.Listen(*port, fiber.ListenConfig{EnablePrefork: *prod})) // go run app.go -port=:3000
+// notFound — кастомная 404-страница.
+func notFound(c fiber.Ctx) error {
+	return c.Status(fiber.StatusNotFound).SendFile("./static/private/404.html")
 }
