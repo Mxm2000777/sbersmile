@@ -9,8 +9,13 @@ import 'achievement_card.dart';
 
 class AchievementsCatalog extends StatefulWidget {
   final VoidCallback onAvailableActivities;
+  final bool visible;
 
-  const AchievementsCatalog({super.key, required this.onAvailableActivities});
+  const AchievementsCatalog({
+    super.key,
+    required this.onAvailableActivities,
+    this.visible = true,
+  });
 
   @override
   State<AchievementsCatalog> createState() => _AchievementsCatalogState();
@@ -20,6 +25,7 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
   List<Achievement>? _items;
   bool _loading = true;
   bool _error = false;
+  bool _celebrating = false;
   int _filter = 0;
 
   @override
@@ -28,18 +34,53 @@ class _AchievementsCatalogState extends State<AchievementsCatalog> {
     _load();
   }
 
+  @override
+  void didUpdateWidget(AchievementsCatalog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible && !oldWidget.visible && !_loading) _load();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = false;
     });
+    List<Achievement>? loaded;
     try {
       final items = await GameService.instance.getAchievements();
+      loaded = items;
       if (mounted) setState(() => _items = items);
     } catch (_) {
       if (mounted) setState(() => _error = true);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+    if (loaded != null) await _celebrate(loaded);
+  }
+
+  Future<void> _celebrate(List<Achievement> items) async {
+    if (_celebrating) return;
+    _celebrating = true;
+    final service = GameService.instance;
+    try {
+      for (final item in items) {
+        if (!item.claimed || !item.celebrationPending) continue;
+        if (!mounted ||
+            !widget.visible ||
+            ModalRoute.of(context)?.isCurrent != true) {
+          break;
+        }
+        await context.push(Routes.achievementClaim(item.id), extra: item);
+        final seen = await service.claimAchievement(item.id);
+        if (!mounted || seen == null) continue;
+        setState(() {
+          _items = _items?.map((a) => a.id == seen.id ? seen : a).toList();
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = true);
+    } finally {
+      _celebrating = false;
     }
   }
 

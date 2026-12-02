@@ -113,6 +113,7 @@ abstract final class GameApiJson {
       rewardId: data.optionalString('reward_id'),
       category: data.optionalString('category') ?? 'smile',
       claimedAt: data.date('claimed_at'),
+      celebrationPending: data.boolean('celebration_pending', fallback: false),
     );
   }
 

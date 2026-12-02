@@ -4,18 +4,57 @@
 
 [Инструкция локального запуска](backend/README.md) описывает Firebase
 Emulator Suite, подключение Flutter и запуск отдельного входа в админку.
-Без настроек API клиент по умолчанию использует моки.
+На Android-эмуляторе обычный `flutter run` использует локальный Go API
+на порту 3000. Для запуска с Firebase укажи `--dart-define=GO_API_BASE_URL=`.
+
+## Как открыть Go-админку
+
+Все команды выполняй из корня проекта `C:\Github\HTI8\hti8`.
+
+1. Если Go API остановлен, запусти его в отдельном терминале PowerShell:
+
+   ```powershell
+   & .\.worktrees\go-backend\.local\start.ps1
+   ```
+
+   Оставь этот терминал открытым. При запуске сервер пишет
+   `Server started on: http://127.0.0.1:3000`.
+
+2. Открой второй терминал и запусти веб-сервер админки:
+
+   ```powershell
+   flutter run -d web-server --web-hostname 127.0.0.1 --web-port 5175 -t lib/admin_main.dart --dart-define=GO_API_BASE_URL=http://127.0.0.1:3000/api/v1/game
+   ```
+
+3. Дождись строки `is being served at http://127.0.0.1:5175` и открой
+   [админку](http://127.0.0.1:5175/) в браузере. Вход для локального
+   демо — `go-admin@example.test`. Пароль лежит в локальном
+   файле `.worktrees/go-backend/.local/admin-login.txt`.
+
+Вкладку браузера можно закрывать и снова открывать по тому же адресу, пока
+терминал из шага 2 работает. Если остановил его через `Ctrl+C` или закрыл
+терминал, повтори шаг 2.
 
 ## Исходный контракт HTTP API
+
+Go-бэкенд нужно запустить перед Flutter. На Android-эмуляторе его адрес
+уже задан:
+
+```powershell
+flutter run -d emulator-5554
+```
+
+Для удалённого Go API укажи его HTTPS-адрес в `GO_API_BASE_URL`. Go-режим
+показывает форму входа и регистрации и держит JWT в памяти.
 
 [OpenAPI-контракт](openapi.yaml) описывает маршруты и JSON, которые ожидает
 Flutter. Примеры ниже относятся к подключению HTTP-адаптера. Для Firebase
 используй параметры проекта и адрес Functions из инструкции выше.
 
-Запуск с моками по умолчанию:
+Явный запуск с моками:
 
 ```powershell
-flutter run
+flutter run --dart-define=API_BASE_URL=
 ```
 
 Запуск с API на Android-эмуляторе:

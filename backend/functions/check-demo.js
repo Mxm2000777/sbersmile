@@ -41,6 +41,9 @@ async function main() {
 
   const initialProfile = await api('GET', '/profile', playerToken);
   assert.equal(initialProfile.xp, 0);
+  const builtIn = await api('GET', '/achievements', playerToken);
+  assert.equal(builtIn.length, 16);
+  assert.ok(builtIn.every((entry) => entry.progress === 0 && !entry.unlocked));
   await api('PUT', '/account', playerToken, { name: 'Участник демо', email: 'player@example.test' });
   assert.ok((await api('GET', '/admin/users', adminToken)).some((entry) => entry.id === player.localId));
 
@@ -78,6 +81,14 @@ async function main() {
   const claim = await api('POST', `/rewards/${id}/claim`, playerToken);
   assert.match(claim.promocode, /^DEMO-/);
   assert.deepEqual(await api('POST', `/rewards/${id}/claim`, playerToken), claim);
+  const firstAchievement = await api('POST', '/achievements/first-smile/claim', playerToken);
+  assert.ok(firstAchievement.claimed_at);
+  assert.deepEqual(
+    await api('POST', '/achievements/first-smile/claim', playerToken),
+    firstAchievement,
+  );
+  assert.equal((await api('GET', '/profile', playerToken)).xp, 175);
+  assert.equal((await api('GET', '/account/overview', playerToken)).claimed_achievements, 1);
   console.log('Firebase demo passed: admin access, publish, join, idempotent payments, streak, ranking and reward');
 }
 

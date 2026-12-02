@@ -71,6 +71,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 children: [
                   AchievementsCatalog(
                     onAvailableActivities: _availableActivities,
+                    visible: _tab == 0,
                   ),
                   ActivityChallenges(
                     filter: _challengeFilter,

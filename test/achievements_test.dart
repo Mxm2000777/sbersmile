@@ -9,6 +9,41 @@ import 'package:hti8/pages/achievement_claim_page.dart';
 import 'package:hti8/pages/smile_payment_page.dart';
 
 void main() {
+  testWidgets('Activity celebrates an already awarded achievement once', (
+    tester,
+  ) async {
+    final original = GameService.instance;
+    final service = _AlreadyAwardedAchievement();
+    GameService.instance = service;
+    addTearDown(() => GameService.instance = original);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const SberSmileApp());
+    appRouter.go(Routes.activityChallenges);
+    await tester.pumpAndSettle();
+    expect(find.byType(AchievementClaimPage), findsNothing);
+    expect(service.seenCount, 0);
+
+    await tester.tap(find.byTooltip('Достижения'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AchievementClaimPage), findsOneWidget);
+    expect(find.text('Новое достижение'), findsOneWidget);
+    expect(find.text('+50 XP'), findsOneWidget);
+    expect(service.seenCount, 0);
+
+    await tester.tap(find.text('Продолжить'));
+    await tester.pumpAndSettle();
+    expect(service.seenCount, 1);
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator).first)
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(find.byType(AchievementClaimPage), findsNothing);
+    expect(service.seenCount, 1);
+  });
+
   testWidgets(
     'Achievement progress, claim, reward and empty-state navigation',
     (tester) async {
@@ -107,6 +142,33 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _AlreadyAwardedAchievement extends MockGameService {
+  int seenCount = 0;
+
+  Achievement get entry => Achievement(
+    id: 'first-smile',
+    title: 'Первая улыбка',
+    description: 'Первая оплата улыбкой',
+    emoji: '🏅',
+    current: 1,
+    unlocked: true,
+    progress: 1,
+    xpReward: 50,
+    claimedAt: DateTime(2026, 12, 3),
+    celebrationPending: seenCount == 0,
+  );
+
+  @override
+  Future<List<Achievement>> getAchievements() async => [entry];
+
+  @override
+  Future<Achievement?> claimAchievement(String id) async {
+    if (id != entry.id) return null;
+    seenCount++;
+    return entry;
+  }
 }
 
 class _NoReceivedAchievements extends MockGameService {

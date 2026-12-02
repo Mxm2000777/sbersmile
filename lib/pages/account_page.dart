@@ -6,6 +6,8 @@ import '../core/app_theme.dart';
 import '../core/firebase_game.dart';
 import '../core/game_notifications.dart';
 import '../core/game_service.dart';
+import '../core/go_game.dart';
+import '../core/http_game_service.dart';
 import '../core/models.dart';
 import '../widgets/account_dashboard.dart';
 import '../widgets/app_shell.dart';
@@ -170,7 +172,11 @@ class _AccountPageState extends State<AccountPage> {
                   onAchievements: () => _open(Routes.activity),
                   onRating: () => _open(Routes.rating, extra: true),
                   onSettings: () => _settings(account),
-                  onPayment: usesFirebaseGame ? null : _payment,
+                  onPayment:
+                      (usesFirebaseGame || goApiBaseUrl.isNotEmpty) &&
+                          GameService.instance is HttpGameService
+                      ? null
+                      : _payment,
                   processingPayment: _processingPayment,
                 ),
               ),

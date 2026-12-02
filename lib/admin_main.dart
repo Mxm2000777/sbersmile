@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/app_theme.dart';
 import 'core/firebase_game.dart';
+import 'core/go_game.dart';
 import 'core/http_game_service.dart';
 
 void main() {
@@ -72,18 +73,46 @@ class _AdminPageState extends State<_AdminPage> {
     } on FirebaseAuthException {
       _message = 'Не удалось войти. Проверьте адрес и пароль.';
     } on GameApiException catch (error) {
-      _message = error.statusCode == 403
-          ? 'У этой учётной записи нет доступа к админке.'
-          : 'Запрос не выполнен. Проверьте данные и повторите.';
+      if (error.statusCode == 401 && _api != null && goApiBaseUrl.isNotEmpty) {
+        _clearSession();
+        _message = 'Сессия истекла. Войдите снова.';
+      } else {
+        _message = switch (error.statusCode) {
+          401 => 'Проверьте почту и пароль или войдите снова.',
+          403 => 'У этой учётной записи нет доступа к админке.',
+          429 => 'Слишком много запросов. Попробуйте через минуту.',
+          _ => 'Запрос не выполнен. Проверьте данные и повторите.',
+        };
+      }
     } catch (error) {
       debugPrint('Admin request failed: ${error.runtimeType}');
-      _message = 'Не удалось связаться с Firebase. Проверьте запуск стенда.';
+      _message = 'Не удалось связаться с сервером. Проверьте запуск стенда.';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<String> _signIn() async {
+    if (goApiBaseUrl.isNotEmpty) {
+      final baseUrl = goApiUri();
+      final login = HttpGameService(baseUrl: baseUrl);
+      try {
+        final (token, role) = await login.authenticateGo(
+          email: _email.text.trim(),
+          password: _password.text,
+        );
+        if (role != 'admin') {
+          return 'У этой учётной записи нет доступа к админке.';
+        }
+        return await _openAdmin(
+          HttpGameService(baseUrl: baseUrl, accessToken: () => token),
+        );
+      } finally {
+        login.close();
+        if (mounted) _password.clear();
+      }
+    }
+
     final auth = _auth ??= await initializeGameAuth();
     final credentials = await auth.signInWithEmailAndPassword(
       email: _email.text.trim(),
@@ -96,10 +125,15 @@ class _AdminPageState extends State<_AdminPage> {
       await auth.signOut();
       return 'У этой учётной записи нет доступа к админке.';
     }
-    final api = HttpGameService(
-      baseUrl: Uri.parse(gameApiBaseUrl),
-      accessToken: () => auth.currentUser?.getIdToken(),
+    return _openAdmin(
+      HttpGameService(
+        baseUrl: Uri.parse(gameApiBaseUrl),
+        accessToken: () => auth.currentUser?.getIdToken(),
+      ),
     );
+  }
+
+  Future<String> _openAdmin(HttpGameService api) async {
     try {
       _users = await api.getDemoUsers();
     } catch (_) {
@@ -116,12 +150,16 @@ class _AdminPageState extends State<_AdminPage> {
 
   Future<String> _signOut() async {
     await _auth?.signOut();
+    _clearSession();
+    return 'Вы вышли из админки.';
+  }
+
+  void _clearSession() {
     _api?.close();
     _api = null;
     _pendingPayment = null;
     _selected = null;
     _users = {};
-    return 'Вы вышли из админки.';
   }
 
   Future<String> _publish() async {
@@ -184,6 +222,8 @@ class _AdminPageState extends State<_AdminPage> {
     controller: controller,
     enabled: !_busy,
     obscureText: password,
+    autocorrect: !password,
+    enableSuggestions: !password,
     keyboardType: numeric ? TextInputType.number : TextInputType.text,
     maxLength: maxLength,
     decoration: InputDecoration(labelText: label),

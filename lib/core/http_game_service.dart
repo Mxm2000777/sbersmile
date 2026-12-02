@@ -27,6 +27,7 @@ final class HttpGameService implements GameService {
     http.Client? client,
     this._accessToken,
     this._timeout = const Duration(seconds: 10),
+    this.onUnauthorized,
   }) : _baseUrl = _validateBaseUrl(baseUrl),
        _client = client ?? http.Client();
 
@@ -34,6 +35,7 @@ final class HttpGameService implements GameService {
   final http.Client _client;
   final FutureOr<String?> Function()? _accessToken;
   final Duration _timeout;
+  final void Function()? onUnauthorized;
 
   static Uri _validateBaseUrl(Uri url) {
     if ((url.scheme != 'https' && url.scheme != 'http') ||
@@ -47,6 +49,15 @@ final class HttpGameService implements GameService {
   }
 
   void close() => _client.close();
+
+  Future<(String, String)> authenticateGo({
+    required String email,
+    required String password,
+    String? name,
+  }) => _request('POST', ['auth', name == null ? 'login' : 'register'], (json) {
+    final session = json as Map<String, Object?>;
+    return (session['access_token'] as String, session['role'] as String);
+  }, body: {'login': email, 'password': password, 'name': ?name});
 
   Future<Map<String, String>> getDemoUsers() => _request(
     'GET',
@@ -132,6 +143,7 @@ final class HttpGameService implements GameService {
     }
 
     final status = response.statusCode;
+    if (status == 401) onUnauthorized?.call();
     if ((missingIsNull && status == 404) || (emptyIsNull && status == 204)) {
       return decode(null);
     }

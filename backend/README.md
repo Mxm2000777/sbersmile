@@ -89,3 +89,39 @@ Firestore и опубликовать функцию `api`. Для публик�
 
 Интеграции Firebase Cloud Messaging и GigaChat пока не входят в сценарий
 защиты. GigaChat при необходимости вызывается отдельной Cloud Function.
+
+## Локальный API с облачными Firebase Auth и Firestore
+
+Этот режим сохраняет тестовые данные в облачный проект `sbersmile`.
+Запускается только эмулятор Functions, а Auth и Firestore используются
+из облака. CLI должен быть авторизован в проекте. Из папки `backend/`:
+
+```powershell
+$env:FUNCTIONS_DISCOVERY_TIMEOUT = '75'
+node .firebase/cli/node_modules/firebase-tools/lib/bin/firebase.js emulators:start --project sbersmile --only functions --config firebase.cloud-test.json --inspect-functions 9231
+```
+
+Для Flutter Web и админки используй параметры веб-приложения `sbersmile`
+и адрес API `http://127.0.0.1:5002/sbersmile/us-central1/api/api/v1`.
+Для Android-эмулятора используй параметры зарегистрированного
+Android-приложения и адрес `http://10.0.2.2:5002/sbersmile/us-central1/api/api/v1`.
+Параметр `FIREBASE_EMULATOR_HOST` здесь не нужен, чтобы клиенты использовали
+облачный Firebase Auth. Для админки нужен облачный пользователь с ролью
+`admin: true`, назначенной в Firebase Auth.
+
+Для запуска Android-эмулятора в debug-режиме с облачным Firebase выполни
+`flutter run --dart-define=GO_API_BASE_URL=` из корня репозитория. Клиент
+автоматически входит в Firebase как гость. При повторном запуске Firebase
+сохраняет сессию и прогресс.
+Локальный API на порту 5002 должен быть запущен. При наличии нескольких
+устройств выбери Android-эмулятор в списке Flutter.
+
+Для Flutter Web и админки используется локальная конфигурация
+`.env.firebase.cloud-web.json`:
+
+```powershell
+flutter run -d edge --web-port=5175 -t lib/admin_main.dart --dart-define-from-file=.env.firebase.cloud-web.json
+```
+
+Достижения в «Активности» поставляются с API. Во вкладку челленджей попадают
+задания, опубликованные через админку.

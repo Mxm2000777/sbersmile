@@ -382,6 +382,9 @@ components:
         reward_id: {"type":"string","nullable":true}
         category: {"type":"string"}
         claimed_at: {"type":"string","format":"date-time","nullable":true}
+        celebration_pending:
+          type: boolean
+          description: The server has awarded XP and the completion screen has yet to be shown.
     Challenge:
       type: object
       required: ["id","title","description","progress","joined","xp_reward","expires_at","completed"]

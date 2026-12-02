@@ -152,6 +152,7 @@ class Achievement {
   final String? rewardId;
   final String category;
   final DateTime? claimedAt;
+  final bool celebrationPending;
 
   const Achievement({
     required this.id,
@@ -169,6 +170,7 @@ class Achievement {
     this.rewardId,
     this.category = 'smile',
     this.claimedAt,
+    this.celebrationPending = false,
   });
 
   bool get claimed => claimedAt != null;
@@ -193,6 +195,7 @@ class Achievement {
     rewardId: rewardId,
     category: category,
     claimedAt: receivedAt ?? claimedAt,
+    celebrationPending: celebrationPending,
   );
 }
 

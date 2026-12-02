@@ -1,10 +1,10 @@
 const { createHash, randomUUID } = require('node:crypto');
+const { achievementViews, recordAchievementFacts } = require('./achievements');
 
 const DAY = 86400000;
 const PAYMENT_XP = 50;
 const LEVELS = ['Новичок', 'Любитель', 'Исследователь', 'Знаток', 'Мастер улыбок'];
 const THRESHOLDS = [0, 100, 300, 600, 1000];
-const PAYMENT_ACHIEVEMENT = 'first-smile';
 const DEMO_REWARD = 'demo-reward';
 const rewardTitle = 'Демо-промокод за оплату улыбкой';
 const dayFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Yakutsk' });
@@ -59,16 +59,6 @@ function streak(state, today) {
   };
 }
 
-function achievement(state) {
-  const unlocked = state.totalPayments > 0;
-  return {
-    id: PAYMENT_ACHIEVEMENT, title: 'Первая улыбка',
-    description: 'Сделайте первую оплату улыбкой',
-    unlocked, progress: Number(unlocked), current: Number(unlocked), target: 1,
-    xp_reward: 50, claimed_at: state.achievementClaimedAt ?? null,
-  };
-}
-
 function reward(id, entry) {
   return {
     id, title: entry.title, brand: 'СберУлыбка',
@@ -87,7 +77,7 @@ function challengeView(id, data, state, now) {
   };
 }
 
-function recordPayment(state, challenges, now, today) {
+function recordPayment(state, challenges, now, today, amountKopecks) {
   const last = state.paymentDates.at(-1);
   if (last !== today) {
     const consecutive = last === dateOffset(today, -1);
@@ -98,6 +88,7 @@ function recordPayment(state, challenges, now, today) {
   }
   state.xp += PAYMENT_XP;
   state.totalPayments++;
+  recordAchievementFacts(state, now, today, amountKopecks);
   state.activity = [
     { kind: 'smile_payment', at: now.toISOString(), xp: PAYMENT_XP },
     ...state.activity,
@@ -195,7 +186,7 @@ function createApi(db, auth, clock = () => new Date()) {
             const state = readState(await tx.get(payer));
             const previousXp = state.xp;
             const catalog = await tx.get(challenges);
-            recordPayment(state, catalog.docs.map((doc) => [doc.id, doc.data()]), now, today);
+            recordPayment(state, catalog.docs.map((doc) => [doc.id, doc.data()]), now, today, body.amount_kopecks);
             const result = {
               profile: profile(body.user_id, state),
               streak: streak(state, today),
@@ -217,6 +208,7 @@ function createApi(db, auth, clock = () => new Date()) {
               typeof body.email === 'string' && body.email.length <= 254 &&
               /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()), 400, 'invalid_account');
             state.account = { ...state.account, name: body.name.trim(), email: body.email.trim() };
+            state.memberSince ??= state.paymentDates[0] ?? today;
           } else {
             requireValue(state.account, 404, 'account_not_found');
             for (const field of ['notifications_enabled', 'profile_visible']) {
@@ -248,14 +240,19 @@ function createApi(db, auth, clock = () => new Date()) {
         });
         return noContent();
       }
-      if (key === 'POST achievements/' + PAYMENT_ACHIEVEMENT + '/claim') {
+      if (req.method === 'POST' && area === 'achievements' && action === 'claim') {
         const claimed = await update((state) => {
-          if (!state.totalPayments) return null;
-          if (!state.achievementClaimedAt) {
-            state.achievementClaimedAt = now.toISOString();
-            state.xp += achievement(state).xp_reward;
+          const entry = achievementViews(state, today).find((achievement) => achievement.id === id);
+          requireValue(entry, 404, 'achievement_not_found');
+          if (!entry.unlocked) return null;
+          if (!entry.claimed_at) {
+            entry.claimed_at = now.toISOString();
+            state.achievementClaims ??= {};
+            state.achievementClaims[id] = entry.claimed_at;
+            state.xp += entry.xp_reward;
+            if (entry.reward_id) state.rewards[entry.reward_id] = { title: entry.reward_title };
           }
-          return achievement(state);
+          return entry;
         });
         return claimed ? res.json(claimed) : noContent();
       }
@@ -288,7 +285,7 @@ function createApi(db, auth, clock = () => new Date()) {
         return res.json(state.account);
       }
       if (route === 'streak') return res.json(streak(state, today));
-      if (route === 'achievements') return res.json([achievement(state)]);
+      if (route === 'achievements') return res.json(achievementViews(state, today));
       if (route === 'rewards') return res.json(Object.entries(state.rewards).map(([id, entry]) => reward(id, entry)));
       if (area === 'rewards' && id && !action) {
         requireValue(Object.hasOwn(state.rewards, id), 404, 'reward_not_found');
@@ -318,9 +315,11 @@ function createApi(db, auth, clock = () => new Date()) {
             latest_payment_xp: state.activity[0]?.xp ?? 0,
           });
         }
+        const achievements = achievementViews(state, today);
         return res.json({
           profile: profile(uid, state), streak_days: streak(state, today).current_streak,
-          claimed_achievements: Number(Boolean(state.achievementClaimedAt)), total_achievements: 1,
+          claimed_achievements: achievements.filter((entry) => entry.claimed_at).length,
+          total_achievements: achievements.length,
           rank: current?.rank ?? null, activity: state.activity, can_collect_payment_xp: false,
         });
       }
