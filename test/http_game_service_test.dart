@@ -7,6 +7,30 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('Web Push subscription uses authenticated game API', () async {
+    final subscription = {
+      'endpoint': 'https://push.example.test/device',
+      'expirationTime': null,
+      'keys': {'p256dh': 'public-key', 'auth': 'auth-secret'},
+    };
+    final service = HttpGameService(
+      baseUrl: Uri.parse('https://example.test/api/v1'),
+      accessToken: () => 'session-token',
+      client: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(
+          request.url.path,
+          '/api/v1/notifications/web-push/subscriptions',
+        );
+        expect(request.headers['Authorization'], 'Bearer session-token');
+        expect(jsonDecode(request.body), subscription);
+        return http.Response('', 204);
+      }),
+    );
+    addTearDown(service.close);
+    await service.registerWebPush(subscription);
+  });
+
   test(
     'HTTP service implements the JSON contract under the API prefix',
     () async {

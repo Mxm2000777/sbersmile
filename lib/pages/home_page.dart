@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,6 +30,7 @@ class _HomePageState extends State<HomePage> {
   Object? _error;
   bool _loading = true;
   bool _petting = false;
+  bool _requestingWebPush = false;
   Timer? _petTimer;
 
   void _petCat() {
@@ -85,6 +87,20 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _notifications() async {
+    if (kIsWeb) {
+      if (_requestingWebPush) return;
+      _requestingWebPush = true;
+      try {
+        final message = await GameNotifications.enableWebPush();
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(message)));
+        }
+      } finally {
+        _requestingWebPush = false;
+      }
+      return;
+    }
     final service = GameNotifications.instance;
     final granted = await service?.requestPermission();
     if (!mounted) return;

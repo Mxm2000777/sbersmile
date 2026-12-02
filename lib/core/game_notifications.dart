@@ -7,7 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import 'game_service.dart';
+import 'http_game_service.dart';
 import 'models.dart';
+import 'web_push.dart';
 
 typedef StreakReminder = ({DateTime? at, DateTime deadline});
 
@@ -33,10 +35,52 @@ class GameNotifications {
   static void refresh() => unawaited(instance?.sync());
 
   static void preferenceChanged(bool enabled) {
+    if (kIsWeb) {
+      if (!enabled) unawaited(_disableWebPush());
+      return;
+    }
     if (enabled) {
       unawaited(instance?.requestPermission());
     } else {
       unawaited(instance?.disable());
+    }
+  }
+
+  static Future<String> enableWebPush() async {
+    const publicKey = String.fromEnvironment('WEB_PUSH_PUBLIC_KEY');
+    final service = GameService.instance;
+    if (publicKey.isEmpty || service is! HttpGameService) {
+      return 'Push-уведомления пока не настроены';
+    }
+    try {
+      final result = await subscribeToWebPush(publicKey);
+      if (result == null) {
+        return 'Push недоступен. На iPhone откройте приложение с экрана «Домой»';
+      }
+      if (result == 'denied') {
+        return 'Разрешите уведомления в настройках браузера';
+      }
+      if (result == 'dismissed') return 'Разрешение на уведомления не получено';
+
+      final subscription = jsonDecode(result) as Map<String, Object?>;
+      await service.registerWebPush(subscription);
+      return 'Push-уведомления подключены';
+    } on GameApiException catch (error) {
+      if (error.code == 'notifications_disabled') {
+        return 'Включите уведомления в личном кабинете';
+      }
+      return 'Не удалось сохранить подписку. Попробуйте ещё раз';
+    } catch (error) {
+      debugPrint('Web push subscription failed: ${error.runtimeType}');
+      return 'Не удалось подключить push. Попробуйте ещё раз';
+    }
+  }
+
+  static Future<void> _disableWebPush() async {
+    try {
+      await unsubscribeFromWebPush();
+    } catch (error) {
+      debugPrint('Web push unsubscribe failed: ${error.runtimeType}');
     }
   }
 

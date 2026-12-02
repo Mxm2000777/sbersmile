@@ -8,6 +8,25 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /notifications/web-push/subscriptions:
+    post:
+      operationId: registerWebPush
+      description: >
+        Upsert the browser subscription by endpoint for the authenticated account.
+        Return 409 with code notifications_disabled when the account has disabled notifications.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebPushSubscription'
+      responses:
+        '204':
+          description: Subscription saved or refreshed
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /profile:
     get:
       operationId: getProfile
@@ -242,6 +261,29 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    WebPushSubscription:
+      type: object
+      required: [endpoint, keys]
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          description: HTTPS push service endpoint
+        expirationTime:
+          type: integer
+          format: int64
+          nullable: true
+          description: Unix timestamp in milliseconds
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh:
+              type: string
+              minLength: 1
+            auth:
+              type: string
+              minLength: 1
     Profile:
       type: object
       required: ["id","name","level","xp","xp_to_next_level","total_payments"]

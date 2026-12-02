@@ -48,6 +48,14 @@ final class HttpGameService implements GameService {
 
   void close() => _client.close();
 
+  Future<void> registerWebPush(Map<String, Object?> subscription) =>
+      _request<void>(
+        'POST',
+        ['notifications', 'web-push', 'subscriptions'],
+        (_) {},
+        body: subscription,
+      );
+
   Future<http.Response> _send(
     String method,
     List<String> path,
