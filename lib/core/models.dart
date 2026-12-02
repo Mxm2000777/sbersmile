@@ -106,6 +106,7 @@ class StreakData {
   final bool paidToday;
   final bool rewardAvailable;
   final DateTime? today;
+  final DateTime? expiresAt;
   final List<DateTime> paymentDates;
   final List<DateTime> rewardDates;
   final bool checkpointClaimed;
@@ -116,6 +117,7 @@ class StreakData {
     required this.paidToday,
     required this.rewardAvailable,
     this.today,
+    this.expiresAt,
     this.paymentDates = const [],
     this.rewardDates = const [],
     this.checkpointClaimed = false,

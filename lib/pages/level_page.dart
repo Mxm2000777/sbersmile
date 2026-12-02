@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/game_notifications.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
 import '../widgets/level_progress_card.dart';
@@ -23,6 +24,7 @@ class _LevelPageState extends State<LevelPage> {
     setState(() => _collecting = true);
     try {
       final result = await GameService.instance.collectPaymentXp();
+      GameNotifications.refresh();
       if (!mounted) return;
       setState(() {
         _profile = result == null

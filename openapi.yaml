@@ -311,6 +311,7 @@ components:
         reward_available: {"type":"boolean"}
         checkpoint_claimed: {"type":"boolean","default":false}
         today: {"type":"string","format":"date","nullable":true}
+        expires_at: {"type":"string","format":"date-time","nullable":true,"description":"Next cutoff when the current streak would end without another payment."}
         payment_dates: {"type":"array","items":{"type":"string","format":"date"}}
         reward_dates: {"type":"array","items":{"type":"string","format":"date"}}
     StreakReward:

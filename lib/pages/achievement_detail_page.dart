@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/game_notifications.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
 import '../widgets/achievement_badge.dart';
@@ -33,6 +34,7 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
     setState(() => _claiming = true);
     try {
       final result = await GameService.instance.claimAchievement(widget.id);
+      if (result != null) GameNotifications.refresh();
       if (!mounted) return;
       if (result != null) {
         setState(() {

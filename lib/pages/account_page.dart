@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/game_notifications.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
 import '../widgets/account_dashboard.dart';
@@ -48,6 +49,7 @@ class _AccountPageState extends State<AccountPage> {
     setState(() => _processingPayment = true);
     try {
       await GameService.instance.collectAccountPaymentXp();
+      GameNotifications.refresh();
       if (!mounted) return;
       await _open(Routes.rating, extra: true);
     } catch (_) {
@@ -83,6 +85,9 @@ class _AccountPageState extends State<AccountPage> {
         notificationsEnabled: result.notificationsEnabled,
         profileVisible: result.profileVisible,
       );
+      if (account.notificationsEnabled != result.notificationsEnabled) {
+        GameNotifications.preferenceChanged(result.notificationsEnabled);
+      }
       if (mounted) _reload();
     } catch (_) {
       if (mounted) {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/game_notifications.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
 import '../widgets/streak_calendar.dart';
@@ -24,6 +25,7 @@ class _StreakPageState extends State<StreakPage> {
     setState(() => _claiming = true);
     try {
       final result = await GameService.instance.claimStreakReward();
+      if (result != null) GameNotifications.refresh();
       if (!mounted) return;
       setState(() {
         _streak = GameService.instance.getStreak();

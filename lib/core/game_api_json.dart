@@ -77,6 +77,7 @@ abstract final class GameApiJson {
       rewardAvailable: data.boolean('reward_available'),
       checkpointClaimed: data.boolean('checkpoint_claimed', fallback: false),
       today: data.date('today'),
+      expiresAt: data.date('expires_at'),
       paymentDates: data.dates('payment_dates'),
       rewardDates: data.dates('reward_dates'),
     );

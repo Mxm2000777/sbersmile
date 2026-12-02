@@ -62,6 +62,7 @@ void main() {
             'paid_today': false,
             'reward_available': true,
             'today': '2026-12-02',
+            'expires_at': '2026-12-03T00:00:00+09:00',
             'payment_dates': ['2026-12-01'],
           },
           'POST /streak/reward/claim' => {
@@ -129,10 +130,9 @@ void main() {
       expect(activity.at.toUtc(), DateTime.utc(2026, 12, 1, 9, 32));
       await service.collectAccountPaymentXp();
       expect((await service.collectPaymentXp())!.xpGained, 150);
-      expect(
-        (await service.getStreak()).paymentDates.single,
-        DateTime(2026, 12, 1),
-      );
+      final streak = await service.getStreak();
+      expect(streak.paymentDates.single, DateTime(2026, 12, 1));
+      expect(streak.expiresAt, DateTime.utc(2026, 12, 2, 15));
       expect((await service.claimStreakReward())!.reward.id, 'offer-42');
       expect((await service.getAchievements()).single.rewardId, 'offer-42');
       expect((await service.claimAchievement('a-1'))!.claimed, isTrue);

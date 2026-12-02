@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/game_notifications.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
 import '../widgets/home_header.dart';
@@ -47,10 +48,10 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load(notify: false);
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool notify = true}) async {
     try {
       final svc = GameService.instance;
       final results = await Future.wait([
@@ -73,6 +74,7 @@ class _HomePageState extends State<HomePage> {
         _error = null;
         _loading = false;
       });
+      if (notify) GameNotifications.refresh();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -80,6 +82,21 @@ class _HomePageState extends State<HomePage> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _notifications() async {
+    final service = GameNotifications.instance;
+    final granted = await service?.requestPermission();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(switch (granted) {
+          true => 'Уведомления разрешены на устройстве',
+          false => 'Разреши уведомления в системных настройках',
+          null => 'Новых уведомлений нет',
+        }),
+      ),
+    );
   }
 
   @override
@@ -169,11 +186,7 @@ class _HomePageState extends State<HomePage> {
                 if (mounted) await _load();
               },
               hasUnreadNotifications: true,
-              onNotificationTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Новых уведомлений нет')),
-                );
-              },
+              onNotificationTap: _notifications,
             ),
             const SizedBox(height: 30),
             if (isNew)

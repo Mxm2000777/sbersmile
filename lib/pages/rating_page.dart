@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/game_notifications.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
 import '../widgets/app_shell.dart';
@@ -18,10 +19,16 @@ class RatingPage extends StatefulWidget {
 }
 
 class _RatingPageState extends State<RatingPage> {
-  late Future<Leaderboard> _leaderboard = GameService.instance.getLeaderboard();
+  late Future<Leaderboard> _leaderboard = _load();
+
+  Future<Leaderboard> _load() async {
+    final leaderboard = await GameService.instance.getLeaderboard();
+    GameNotifications.refresh();
+    return leaderboard;
+  }
 
   Future<void> _refresh() async {
-    final request = GameService.instance.getLeaderboard();
+    final request = _load();
     setState(() {
       _leaderboard = request;
     });
