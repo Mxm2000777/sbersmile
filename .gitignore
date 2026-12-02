@@ -55,6 +55,7 @@ app.*.map.json
 .img
 
 # Private credentials
+*.dpapi
 secrets/
 *.pem
 *.p12

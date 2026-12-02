@@ -50,6 +50,20 @@ final class HttpGameService implements GameService {
 
   void close() => _client.close();
 
+  Future<bool> hasUdsLink() => _request('GET', [
+    'uds',
+    'link',
+  ], (json) => (json as Map<String, Object?>)['linked'] as bool);
+
+  Future<void> linkUds(String code) =>
+      _request('PUT', ['uds', 'link'], (_) {}, body: {'code': code});
+
+  Future<(String, String)> udsBalance(String code) =>
+      _request('POST', ['uds', 'balance'], (json) {
+        final data = json as Map<String, Object?>;
+        return (data['company'] as String, data['points'] as String);
+      }, body: {'code': code});
+
   Future<(String, String)> authenticateGo({
     required String email,
     required String password,
@@ -71,10 +85,11 @@ final class HttpGameService implements GameService {
   Future<void> publishDemoChallenge(Map<String, Object?> challenge) =>
       _request('POST', ['admin', 'challenges'], (_) {}, body: challenge);
 
-  Future<(int, int, int)> simulateDemoPayment({
+  Future<(int, int, int, String?)> simulateDemoPayment({
     required String userId,
     required String eventId,
     required int amountKopecks,
+    bool sendUds = false,
   }) => _request(
     'POST',
     ['admin', 'test-payments'],
@@ -82,12 +97,18 @@ final class HttpGameService implements GameService {
       final result = json as Map<String, Object?>;
       final profile = GameApiJson.profile(result['profile']);
       final streak = GameApiJson.streak(result['streak']);
-      return (result['xp_gained'] as int, profile.xp, streak.currentStreak);
+      return (
+        result['xp_gained'] as int,
+        profile.xp,
+        streak.currentStreak,
+        result['uds_status'] as String?,
+      );
     },
     body: {
       'user_id': userId,
       'event_id': eventId,
       'amount_kopecks': amountKopecks,
+      if (sendUds) 'send_uds_gift': true,
     },
   );
 

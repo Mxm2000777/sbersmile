@@ -149,7 +149,9 @@ function createApi(db, auth, clock = () => new Date()) {
         }
         if (key === 'POST admin/challenges') {
           const date = typeof body.expires_at === 'string' ? Date.parse(body.expires_at) : NaN;
+          const icon = body.icon ?? '';
           requireValue(typeof body.title === 'string' && body.title.trim().length > 0 && body.title.length <= 100 &&
+            ['', 'calendar', 'fire', 'cart', 'bolt', 'rocket', 'clock', 'star', 'medal'].includes(icon) &&
             typeof body.description === 'string' && body.description.length <= 500 &&
             typeof body.reward_title === 'string' && body.reward_title.trim().length > 0 && body.reward_title.length <= 100 &&
             Number.isInteger(body.payment_target) && body.payment_target >= 1 && body.payment_target <= 100 &&
@@ -157,7 +159,7 @@ function createApi(db, auth, clock = () => new Date()) {
             date > now.getTime(), 400, 'invalid_challenge');
           const challengeId = randomUUID();
           await challenges.doc(challengeId).create({
-            title: body.title.trim(), description: body.description.trim(),
+            title: body.title.trim(), description: body.description.trim(), icon,
             reward_title: body.reward_title.trim(), payment_target: body.payment_target,
             xp_reward: body.xp_reward, expires_at: new Date(date).toISOString(),
           });

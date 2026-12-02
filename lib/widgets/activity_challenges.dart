@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/challenge_icons.dart';
 import '../core/game_service.dart';
 import '../core/models.dart';
 
@@ -22,6 +23,27 @@ class ActivityChallenges extends StatefulWidget {
 
 class _ActivityChallengesState extends State<ActivityChallenges> {
   late Future<List<Challenge>> _future = GameService.instance.getChallenges();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+  }
+
+  @override
+  void didUpdateWidget(ActivityChallenges oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.filter != widget.filter) {
+      _future = GameService.instance.getChallenges();
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     final f = GameService.instance.getChallenges();
@@ -77,9 +99,11 @@ class _ActivityChallengesState extends State<ActivityChallenges> {
                 children: [
                   // Featured card — only on "Available" tab
                   if (widget.filter == 1 && items.isNotEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: _FeaturedChallenge(),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _FeaturedChallenge(
+                        items.where((c) => c.icon != null).firstOrNull,
+                      ),
                     ),
                   if (items.isEmpty)
                     const Padding(
@@ -282,7 +306,7 @@ class _ChallengeIcon extends StatelessWidget {
     ),
     child: ExcludeSemantics(
       child: Center(
-        child: Icon(_challengeIcon(c), color: Colors.white, size: 25),
+        child: Icon(challengeIcon(c), color: Colors.white, size: 25),
       ),
     ),
   );
@@ -470,7 +494,8 @@ class _MoreAvailableBanner extends StatelessWidget {
 // ─────────────────────────────────────────────────
 
 class _FeaturedChallenge extends StatelessWidget {
-  const _FeaturedChallenge();
+  const _FeaturedChallenge(this.challenge);
+  final Challenge? challenge;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -489,24 +514,25 @@ class _FeaturedChallenge extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text(
+            children: [
+              const Text(
                 'Задание недели',
                 style: TextStyle(color: Colors.white, fontSize: 11),
               ),
-              SizedBox(height: 6),
+              const SizedBox(height: 6),
               Text(
-                'Улыбка на все случаи',
-                style: TextStyle(
+                challenge?.title ?? 'Улыбка на все случаи',
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                'Оплати улыбкой в 3 разных категориях',
-                style: TextStyle(
+                challenge?.description ??
+                    'Оплати улыбкой в 3 разных категориях',
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 13,
                   height: 1.4,
@@ -523,7 +549,10 @@ class _FeaturedChallenge extends StatelessWidget {
             color: Colors.white.withValues(alpha: .2),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.star_border_rounded, color: Colors.white),
+          child: Icon(
+            challengeIcons[challenge?.icon]?.$2 ?? Icons.star_border_rounded,
+            color: Colors.white,
+          ),
         ),
       ],
     ),
@@ -540,15 +569,4 @@ Color widgetColor(Challenge c) => switch (c.id) {
   'ch-friday' => const Color(0xFF8F59FF),
   'ch-level' => const Color(0xFF2E80FF),
   _ => const Color(0xFF3785FF),
-};
-
-IconData _challengeIcon(Challenge c) => switch (c.id) {
-  'ch-coffee-streak' => Icons.local_fire_department_outlined,
-  'ch-cafe' => Icons.shopping_cart_outlined,
-  'ch-friday' => Icons.bolt_outlined,
-  'ch-level' => Icons.rocket_launch_outlined,
-  'ch-lunch' => Icons.access_time,
-  'ch-weekend' => Icons.star_outline_rounded,
-  'ch-cash' => Icons.workspace_premium_outlined,
-  _ => Icons.calendar_month_outlined,
 };

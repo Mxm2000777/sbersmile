@@ -204,6 +204,7 @@ class Challenge {
   final String title;
   final String description;
   final String emoji;
+  final String? icon;
   final double progress;
   final bool joined;
   final int xpReward;
@@ -218,6 +219,7 @@ class Challenge {
     required this.title,
     required this.description,
     required this.emoji,
+    this.icon,
     required this.progress,
     bool? joined,
     required this.xpReward,

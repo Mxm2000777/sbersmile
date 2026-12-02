@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_theme.dart';
+import 'core/challenge_icons.dart';
 import 'core/firebase_game.dart';
 import 'core/go_game.dart';
 import 'core/http_game_service.dart';
@@ -41,8 +42,10 @@ class _AdminPageState extends State<_AdminPage> {
   HttpGameService? _api;
   Map<String, String> _users = {};
   String? _selected;
+  String _challengeIcon = 'calendar';
   String? _message;
   (String, int, String)? _pendingPayment;
+  bool _sendUds = false;
   bool _busy = false;
 
   @override
@@ -158,8 +161,33 @@ class _AdminPageState extends State<_AdminPage> {
     _api?.close();
     _api = null;
     _pendingPayment = null;
+    _sendUds = false;
     _selected = null;
     _users = {};
+  }
+
+  Future<void> _selectChallengeIcon() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Выбрать иконку'),
+        children: [
+          for (final entry in challengeIcons.entries)
+            ListTile(
+              leading: Icon(entry.value.$2),
+              title: Text(entry.value.$1),
+              selected: entry.key == _challengeIcon,
+              trailing: entry.key == _challengeIcon
+                  ? const Icon(Icons.check)
+                  : null,
+              onTap: () => Navigator.pop(context, entry.key),
+            ),
+        ],
+      ),
+    );
+    if (mounted && selected != null) {
+      setState(() => _challengeIcon = selected);
+    }
   }
 
   Future<String> _publish() async {
@@ -179,6 +207,7 @@ class _AdminPageState extends State<_AdminPage> {
     }
     await _api!.publishDemoChallenge({
       'title': title,
+      'icon': _challengeIcon,
       'description': 'Цель челленджа — $target оплат улыбкой.',
       'payment_target': target,
       'reward_title': reward,
@@ -203,13 +232,24 @@ class _AdminPageState extends State<_AdminPage> {
         ? previous.$3
         : base64UrlEncode(List.generate(18, (_) => _random.nextInt(256)));
     _pendingPayment = (selected, rubles, eventId);
-    final (gained, total, streak) = await _api!.simulateDemoPayment(
+    final (gained, total, streak, uds) = await _api!.simulateDemoPayment(
       userId: selected,
       eventId: eventId,
       amountKopecks: rubles * 100,
+      sendUds: _sendUds,
     );
+    final message =
+        'Тестовая оплата записана. +$gained XP, всего $total XP, стрик $streak дн.';
     _pendingPayment = null;
-    return 'Тестовая оплата записана. +$gained XP, всего $total XP, стрик $streak дн.';
+    if (!_sendUds) return message;
+    _sendUds = false;
+    return '$message ${switch (uds) {
+      'accepted' => 'UDS принял подарок в 50 баллов. Баланс обновится после обработки.',
+      'unknown' => 'Статус подарка неизвестен. Проверьте историю участника в UDS.',
+      'rejected' => 'UDS отклонил подарок. Проверьте права ключа в UDS Business.',
+      'unlinked' => 'Карта UDS не привязана.',
+      _ => 'Отправка в UDS выключена на сервере.',
+    }}';
   }
 
   Widget _field(
@@ -220,7 +260,7 @@ class _AdminPageState extends State<_AdminPage> {
     int? maxLength,
   }) => TextField(
     controller: controller,
-    enabled: !_busy,
+    enabled: !_busy && (controller != _amount || _pendingPayment == null),
     obscureText: password,
     autocorrect: !password,
     enableSuggestions: !password,
@@ -290,12 +330,12 @@ class _AdminPageState extends State<_AdminPage> {
                         child: Text(entry.value),
                       ),
                   ],
-                  onChanged: _busy || _users.isEmpty
+                  onChanged: _busy || _users.isEmpty || _pendingPayment != null
                       ? null
                       : (value) => setState(() => _selected = value),
                 ),
                 TextButton(
-                  onPressed: _busy
+                  onPressed: _busy || _pendingPayment != null
                       ? null
                       : () => _perform(() async {
                           _users = await _api!.getDemoUsers();
@@ -307,15 +347,37 @@ class _AdminPageState extends State<_AdminPage> {
                   child: const Text('Обновить список'),
                 ),
                 _field(_amount, 'Сумма в рублях', numeric: true),
+                if (goApiBaseUrl.isNotEmpty)
+                  CheckboxListTile(
+                    title: const Text('Подарить 50 баллов UDS'),
+                    subtitle: const Text(
+                      'Реальные бонусы участнику за демонстрацию. Покупка в UDS не создаётся.',
+                    ),
+                    value: _sendUds,
+                    onChanged: _busy || _pendingPayment != null
+                        ? null
+                        : (value) => setState(() => _sendUds = value ?? false),
+                  ),
                 FilledButton(
                   onPressed: _busy || _selected == null
                       ? null
                       : () => _perform(_pay),
-                  child: const Text('Симулировать оплату улыбкой'),
+                  child: Text(
+                    _pendingPayment != null
+                        ? 'Повторить отправку чека'
+                        : 'Оплатить улыбкой',
+                  ),
                 ),
               ]),
               _section('Публикация челленджа', [
                 _field(_title, 'Название', maxLength: 100),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _selectChallengeIcon,
+                  icon: Icon(challengeIcons[_challengeIcon]!.$2),
+                  label: Text(
+                    'Выбрать иконку (${challengeIcons[_challengeIcon]!.$1})',
+                  ),
+                ),
                 _field(_target, 'Цель по числу оплат', numeric: true),
                 _field(_days, 'Срок в днях', numeric: true),
                 _field(_reward, 'Награда', maxLength: 100),

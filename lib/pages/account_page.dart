@@ -10,6 +10,7 @@ import '../core/go_game.dart';
 import '../core/http_game_service.dart';
 import '../core/models.dart';
 import '../widgets/account_dashboard.dart';
+import 'go_sign_in_page.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/sber_cat.dart';
 
@@ -153,6 +154,15 @@ class _AccountPageState extends State<AccountPage> {
                   icon: const Icon(Icons.chevron_left_rounded),
                 ),
                 actions: [
+                  if (GoSignInPage.signOutAction(context) case final signOut?)
+                    IconButton(
+                      tooltip: 'Выйти из аккаунта',
+                      icon: const Icon(Icons.logout),
+                      onPressed: () {
+                        context.go(Routes.home);
+                        signOut();
+                      },
+                    ),
                   IconButton(
                     tooltip: 'Настройки аккаунта',
                     onPressed: () => _settings(account),

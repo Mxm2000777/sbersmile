@@ -52,6 +52,9 @@ void main() {
         if (request.method == 'PATCH') {
           expect(jsonDecode(request.body), {'profile_visible': false});
         }
+        if (method == 'POST /admin/challenges') {
+          expect(jsonDecode(request.body), {'title': 'Демо', 'icon': 'rocket'});
+        }
 
         final response = switch (method) {
           'GET /profile' => _profile,
@@ -101,6 +104,7 @@ void main() {
               'id': 'ch-1',
               'title': 'Неделя улыбок',
               'description': '5 оплат',
+              'icon': 'rocket',
               'progress': 0,
               'joined': true,
               'xp_reward': 100,
@@ -120,6 +124,7 @@ void main() {
               'level_title': 'Исследователь',
             },
           },
+          'POST /admin/challenges' => {'id': 'ch-1'},
           'POST /account/payment-xp/collect' ||
           'POST /challenges/ch-1/join' ||
           'POST /challenges/ch-1/complete' => null,
@@ -160,9 +165,11 @@ void main() {
       expect((await service.claimStreakReward())!.reward.id, 'offer-42');
       expect((await service.getAchievements()).single.rewardId, 'offer-42');
       expect((await service.claimAchievement('a-1'))!.claimed, isTrue);
+      await service.publishDemoChallenge({'title': 'Демо', 'icon': 'rocket'});
       final challenge = (await service.getChallenges()).single;
       expect(challenge.joined, isTrue);
       expect(challenge.progress, 0);
+      expect(challenge.icon, 'rocket');
       await service.joinChallenge('ch-1');
       await service.completeChallenge('ch-1');
       expect(
@@ -172,7 +179,7 @@ void main() {
       expect((await service.getReward('offer-42'))?.id, 'offer-42');
       expect(await service.claimRewardPromocode('offer-42'), 'DEMO-42');
       expect((await service.getLeaderboard()).currentUser?.rank, 4);
-      expect(requests, hasLength(18));
+      expect(requests, hasLength(19));
     },
   );
 

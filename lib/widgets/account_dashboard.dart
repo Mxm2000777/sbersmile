@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
 import '../core/models.dart';
+import '../core/game_service.dart';
+import '../core/go_game.dart';
+import '../core/http_game_service.dart';
+import 'uds_balance_card.dart';
 import 'profile_widgets.dart';
 
 class AccountDashboard extends StatelessWidget {
@@ -32,6 +36,9 @@ class AccountDashboard extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 3, 16, 20),
     children: [
+      if (GameService.instance case HttpGameService api
+          when goApiBaseUrl.isNotEmpty)
+        UdsBalanceCard(api: api, profile: true),
       Row(
         children: [
           ProfileAvatar(account.name, size: 64),

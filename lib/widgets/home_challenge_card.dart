@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
+import '../core/challenge_icons.dart';
 import '../core/models.dart';
 
 class HomeChallengeCard extends StatelessWidget {
@@ -92,7 +93,10 @@ class HomeChallengeCard extends StatelessWidget {
           runSpacing: 4,
           alignment: WrapAlignment.spaceBetween,
           children: [
-            _badge(Icons.outlined_flag_rounded, 'Активный челлендж'),
+            _badge(
+              challengeIcons[challenge.icon]?.$2 ?? Icons.outlined_flag_rounded,
+              'Активный челлендж',
+            ),
             _badge(Icons.schedule, '$days д $hours ч'),
           ],
         ),

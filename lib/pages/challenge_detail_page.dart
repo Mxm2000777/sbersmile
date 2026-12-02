@@ -4,7 +4,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
+import '../core/challenge_icons.dart';
 import '../core/game_service.dart';
+import '../core/go_game.dart';
+import '../core/http_game_service.dart';
+import '../widgets/uds_balance_card.dart';
 import '../core/models.dart';
 
 class ChallengeDetailPage extends StatefulWidget {
@@ -125,9 +129,9 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Icon(
-                                  expired
+                                  expired && !challengeIcons.containsKey(c.icon)
                                       ? Icons.access_time_rounded
-                                      : _challengeIcon(c.id),
+                                      : challengeIcon(c),
                                   color: Colors.white,
                                   size: 34,
                                 ),
@@ -205,6 +209,9 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                         child: _DetailsPanel(challenge: c),
                       ),
                     ),
+                    if (GameService.instance case HttpGameService api
+                        when goApiBaseUrl.isNotEmpty)
+                      SliverToBoxAdapter(child: UdsBalanceCard(api: api)),
                     if (!active && !expired)
                       SliverToBoxAdapter(
                         child: Padding(
@@ -291,17 +298,6 @@ String _description(Challenge c) => switch (c.id) {
     'Совершите покупки улыбкой в супермаркете, кафе и транспорте за 10 дней',
   'ch-lunch' => 'Совершите 4 оплаты улыбкой с 12 до 15 часов',
   _ => c.description,
-};
-
-IconData _challengeIcon(String id) => switch (id) {
-  'ch-coffee-streak' => Icons.local_fire_department_outlined,
-  'ch-cafe' => Icons.shopping_cart_outlined,
-  'ch-friday' => Icons.bolt_outlined,
-  'ch-level' => Icons.rocket_launch_outlined,
-  'ch-lunch' => Icons.access_time,
-  'ch-weekend' => Icons.star_outline_rounded,
-  'ch-cash' => Icons.workspace_premium_outlined,
-  _ => Icons.calendar_month_outlined,
 };
 
 class _RoundIcon extends StatelessWidget {

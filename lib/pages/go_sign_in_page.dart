@@ -11,6 +11,13 @@ class GoSignInPage extends StatefulWidget {
 
   final Widget app;
 
+  static VoidCallback? signOutAction(BuildContext context) {
+    final session = context.findAncestorStateOfType<_GoSignInPageState>();
+    final api = session?._api;
+    if (session == null || api == null) return null;
+    return () => session._endSession(api);
+  }
+
   @override
   State<GoSignInPage> createState() => _GoSignInPageState();
 }
@@ -25,13 +32,14 @@ class _GoSignInPageState extends State<GoSignInPage> {
   bool _busy = false;
   String? _message;
 
-  void _expire(HttpGameService api) {
+  void _endSession(HttpGameService api, {String? message}) {
     if (!mounted || _api != api) return;
     api.close();
     GameService.instance = _initialService;
     setState(() {
       _api = null;
-      _message = 'Сессия истекла. Войдите снова.';
+      _register = false;
+      _message = message;
     });
   }
 
@@ -73,7 +81,8 @@ class _GoSignInPageState extends State<GoSignInPage> {
       api = HttpGameService(
         baseUrl: baseUrl,
         accessToken: () => token,
-        onUnauthorized: () => _expire(api),
+        onUnauthorized: () =>
+            _endSession(api, message: 'Сессия истекла. Войдите снова.'),
       );
       GameService.instance = _api = api;
     } on GameApiException catch (error) {

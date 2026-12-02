@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_router.dart';
 import '../core/app_theme.dart';
 import '../core/models.dart';
+import '../core/challenge_icons.dart';
 import '../widgets/achievement_badge.dart';
 import '../widgets/falling_confetti.dart';
 
@@ -61,10 +62,12 @@ class ChallengeCompletePage extends StatelessWidget {
                                     icon: const Icon(Icons.close),
                                   ),
                                 ),
-                                const SizedBox(
+                                SizedBox(
                                   height: 224,
                                   child: AchievementSpotlight(
-                                    icon: Icons.outlined_flag_rounded,
+                                    icon:
+                                        challengeIcons[challenge.icon]?.$2 ??
+                                        Icons.outlined_flag_rounded,
                                   ),
                                 ),
                                 Text(
