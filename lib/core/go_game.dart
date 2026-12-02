@@ -14,7 +14,7 @@ String get goApiBaseUrl {
 }
 
 Uri goApiUri() {
-  final uri = Uri.parse(goApiBaseUrl);
+  final uri = Uri.base.resolve(goApiBaseUrl);
   const localHosts = {'localhost', '127.0.0.1', '::1', '10.0.2.2'};
   if (uri.scheme != 'https' &&
       !(kDebugMode && uri.scheme == 'http' && localHosts.contains(uri.host))) {
