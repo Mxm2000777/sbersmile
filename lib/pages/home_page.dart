@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,6 +14,7 @@ import '../widgets/home_streak_card.dart';
 import '../widgets/home_achievement_card.dart';
 import '../widgets/home_challenge_card.dart';
 import '../widgets/home_rewards_card.dart';
+import '../widgets/sber_cat.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -24,6 +27,22 @@ class _HomePageState extends State<HomePage> {
   _HomeData? _data;
   Object? _error;
   bool _loading = true;
+  bool _petting = false;
+  Timer? _petTimer;
+
+  void _petCat() {
+    _petTimer?.cancel();
+    setState(() => _petting = true);
+    _petTimer = Timer(const Duration(seconds: 2), () {
+      setState(() => _petting = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _petTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -65,9 +84,15 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: HomeColors.background,
-      body: SafeArea(bottom: false, child: _buildBody()),
+    final isNew = _data?.profile.totalPayments == 0;
+    return Theme(
+      data: AppTheme.light,
+      child: Scaffold(
+        backgroundColor: isNew || _petting
+            ? HomeColors.designBackground
+            : Colors.white,
+        body: SafeArea(bottom: false, child: _buildBody()),
+      ),
     );
   }
 
@@ -118,141 +143,164 @@ class _HomePageState extends State<HomePage> {
     final d = _data!;
     final featuredAchievement = _pickFeaturedAchievement(d.achievements);
     final claimedRewards = d.rewards.where((r) => r.claimed).toList();
+    final activeChallenge = d.challenges
+        .where((c) => c.progress > 0 && !c.completed && !c.expired)
+        .firstOrNull;
+    final isNew = d.profile.totalPayments == 0;
+    final cat = SberCat(
+      message: _petting ? 'Мрр-мрр... Спасибо!' : 'Погладь меня\nя мурлычу',
+      onPet: _petCat,
+    );
 
     return RefreshIndicator(
       color: HomeColors.sberGreen,
       backgroundColor: HomeColors.cardWhite,
       onRefresh: _load,
-      child: ListView(
+      child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        children: [
-          HomeHeader(
-            name: d.profile.name,
-            onAccountTap: () async {
-              await context.push(Routes.account);
-              if (mounted) await _load();
-            },
-            hasUnreadNotifications: true,
-            onNotificationTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Новых уведомлений нет')),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          HomeConnectCard(
-            onConnectTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Переход к подключению оплаты улыбкой...'),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 14),
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              onTap: () => context.push(Routes.storesMap),
-              leading: const Icon(
-                Icons.map_outlined,
-                color: HomeColors.sberGreen,
-              ),
-              title: const Text(
-                'Где платить улыбкой',
-                style: TextStyle(
-                  color: HomeColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              subtitle: const Text(
-                'Магазины Якутска на карте 2ГИС',
-                style: TextStyle(color: HomeColors.textSecondary),
-              ),
-              trailing: const Icon(
-                Icons.chevron_right,
-                color: HomeColors.textSecondary,
-              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HomeHeader(
+              name: d.profile.name,
+              onAccountTap: () async {
+                await context.push(Routes.account);
+                if (mounted) await _load();
+              },
+              hasUnreadNotifications: true,
+              onNotificationTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Новых уведомлений нет')),
+                );
+              },
             ),
-          ),
-          const SizedBox(height: 14),
-          HomeLevelCard(
-            profile: d.profile,
-            onTap: () async {
-              await context.push(Routes.levelDetails);
-              if (mounted) await _load();
-            },
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: HomeStreakCard(
-                  streak: d.streak,
-                  onTap: () async {
-                    await context.push(Routes.streakDetails);
-                    if (mounted) await _load();
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: HomeAchievementCard(
-                  achievement: featuredAchievement,
-                  onTap: () async {
-                    if (featuredAchievement != null) {
-                      await context.push(
-                        Routes.achievement(featuredAchievement.id),
-                        extra: featuredAchievement,
-                      );
-                      if (mounted) await _load();
-                    } else {
-                      context.go(Routes.activity);
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          HomeChallengeCard(onTap: () => context.go(Routes.activity)),
-          const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Награды',
-                style: TextStyle(
-                  color: HomeColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              GestureDetector(
-                onTap: () => context.go(Routes.rewards),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-                  child: Text(
-                    'Все',
-                    style: TextStyle(
-                      color: HomeColors.sberGreen,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+            const SizedBox(height: 30),
+            if (isNew)
+              Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  cat,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 158, 16, 0),
+                    child: HomeConnectCard(
+                      onConnectTap: () => context.push(Routes.smilePayment),
+                    ),
+                  ),
+                ],
+              )
+            else ...[
+              Center(child: cat),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: _petting ? 16 : 0),
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  child: ListTile(
+                    onTap: () => context.push(Routes.storesMap),
+                    leading: const SmilePaymentIcon(),
+                    title: const Text(
+                      'Оплата улыбкой',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Как платить и где принимают',
+                      style: TextStyle(color: HomeColors.textSecondary),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right,
+                      color: HomeColors.textMuted,
                     ),
                   ),
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          HomeRewardsCard(
-            claimedRewards: claimedRewards,
-            onTap: () => context.go(Routes.rewards),
-          ),
-        ],
+            const SizedBox(height: 25),
+            HomeLevelCard(
+              profile: d.profile,
+              onTap: () async {
+                await context.push(Routes.levelDetails);
+                if (mounted) await _load();
+              },
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: HomeStreakCard(
+                    streak: d.streak,
+                    onTap: () async {
+                      await context.push(Routes.streakDetails);
+                      if (mounted) await _load();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: HomeAchievementCard(
+                    achievement: featuredAchievement,
+                    onTap: () async {
+                      if (featuredAchievement != null) {
+                        await context.push(
+                          Routes.achievement(featuredAchievement.id),
+                          extra: featuredAchievement,
+                        );
+                        if (mounted) await _load();
+                      } else {
+                        context.go(Routes.activity);
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            HomeChallengeCard(
+              challenge: activeChallenge,
+              onTap: () {
+                if (activeChallenge == null) {
+                  context.go(Routes.activityChallenges);
+                } else {
+                  unawaited(
+                    context.push(
+                      Routes.challenge(activeChallenge.id),
+                      extra: activeChallenge,
+                    ),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    claimedRewards.isEmpty ? 'Награды' : 'Последние награды',
+                    style: const TextStyle(
+                      color: HomeColors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go(Routes.rewards),
+                  style: TextButton.styleFrom(
+                    foregroundColor: HomeColors.sberGreen,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(44, 44),
+                  ),
+                  child: const Text('Все'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            HomeRewardsCard(
+              claimedRewards: claimedRewards,
+              onTap: () => context.go(Routes.rewards),
+            ),
+          ],
+        ),
       ),
     );
   }

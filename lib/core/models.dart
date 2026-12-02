@@ -4,8 +4,36 @@
 class AccountData {
   final String name;
   final String email;
+  final String? handle;
+  final String? city;
+  final bool sberIdConnected;
+  final bool notificationsEnabled;
+  final bool profileVisible;
 
-  const AccountData({required this.name, required this.email});
+  const AccountData({
+    required this.name,
+    required this.email,
+    this.handle,
+    this.city,
+    this.sberIdConnected = false,
+    this.notificationsEnabled = true,
+    this.profileVisible = true,
+  });
+
+  AccountData copyWith({
+    String? name,
+    String? email,
+    bool? notificationsEnabled,
+    bool? profileVisible,
+  }) => AccountData(
+    name: name ?? this.name,
+    email: email ?? this.email,
+    handle: handle,
+    city: city,
+    sberIdConnected: sberIdConnected,
+    notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+    profileVisible: profileVisible ?? this.profileVisible,
+  );
 
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
@@ -175,6 +203,7 @@ class Challenge {
   final bool completed;
   final bool expired;
   final String rewardTitle;
+  final int? paymentTarget;
 
   const Challenge({
     required this.id,
@@ -187,10 +216,13 @@ class Challenge {
     required this.completed,
     this.expired = false,
     this.rewardTitle = '',
+    this.paymentTarget,
   });
 
   int get daysLeft => expiresAt.difference(DateTime.now()).inDays.clamp(0, 999);
 }
+
+enum RewardStatus { available, locked, active, used, expired }
 
 class Reward {
   final String id;
@@ -200,6 +232,19 @@ class Reward {
   final int pointsCost;
   final String emoji;
   final bool claimed;
+  final String? logo;
+  final String? benefit;
+  final String? savings;
+  final String? details;
+  final String? source;
+  final String? sourceDetails;
+  final String? terms;
+  final DateTime? expiresAt;
+  final String? promocode;
+  final String? instructions;
+  final Uri? serviceUrl;
+  final bool locked;
+  final bool used;
 
   const Reward({
     required this.id,
@@ -209,21 +254,116 @@ class Reward {
     required this.pointsCost,
     required this.emoji,
     required this.claimed,
+    this.logo,
+    this.benefit,
+    this.savings,
+    this.details,
+    this.source,
+    this.sourceDetails,
+    this.terms,
+    this.expiresAt,
+    this.promocode,
+    this.instructions,
+    this.serviceUrl,
+    this.locked = false,
+    this.used = false,
   });
+
+  RewardStatus get status {
+    if (claimed && used) return RewardStatus.used;
+    if (expiresAt case final end? when !end.isAfter(DateTime.now())) {
+      return RewardStatus.expired;
+    }
+    if (claimed) return RewardStatus.active;
+    return locked ? RewardStatus.locked : RewardStatus.available;
+  }
+
+  Reward withPromocode(String code) => Reward(
+    id: id,
+    title: title,
+    brand: brand,
+    description: description,
+    pointsCost: pointsCost,
+    emoji: emoji,
+    claimed: true,
+    logo: logo,
+    benefit: benefit,
+    savings: savings,
+    details: details,
+    source: source,
+    sourceDetails: sourceDetails,
+    terms: terms,
+    expiresAt: expiresAt,
+    promocode: code,
+    instructions: instructions,
+    serviceUrl: serviceUrl,
+  );
+}
+
+enum AccountActivityKind { smilePayment, streakDay }
+
+class AccountActivity {
+  const AccountActivity({
+    required this.kind,
+    required this.at,
+    required this.xp,
+  });
+
+  final AccountActivityKind kind;
+  final DateTime at;
+  final int xp;
+}
+
+class AccountOverview {
+  const AccountOverview({
+    required this.profile,
+    required this.streakDays,
+    required this.claimedAchievements,
+    required this.totalAchievements,
+    required this.rank,
+    required this.activity,
+    required this.canCollectPaymentXp,
+  });
+
+  final UserProfile profile;
+  final int streakDays;
+  final int claimedAchievements;
+  final int totalAchievements;
+  final int? rank;
+  final List<AccountActivity> activity;
+  final bool canCollectPaymentXp;
+}
+
+class Leaderboard {
+  const Leaderboard({
+    required this.entries,
+    this.currentUser,
+    this.handle,
+    this.latestPaymentXp = 0,
+    this.profileVisible = true,
+  });
+
+  final List<LeaderboardEntry> entries;
+  final LeaderboardEntry? currentUser;
+  final String? handle;
+  final int latestPaymentXp;
+  final bool profileVisible;
 }
 
 class LeaderboardEntry {
   final int rank;
   final String name;
   final int score;
-  final String avatarEmoji;
+  final String levelTitle;
   final bool isCurrentUser;
+  final int positionChange;
 
   const LeaderboardEntry({
     required this.rank,
     required this.name,
     required this.score,
-    required this.avatarEmoji,
+    required this.levelTitle,
     this.isCurrentUser = false,
+    this.positionChange = 0,
   });
 }

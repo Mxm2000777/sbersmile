@@ -18,6 +18,7 @@ import '../pages/achievement_claim_page.dart';
 import '../pages/challenge_detail_page.dart';
 import '../pages/challenge_complete_page.dart';
 import '../pages/stores_map_page.dart';
+import '../pages/smile_payment_page.dart';
 import 'models.dart';
 
 final appRouter = GoRouter(
@@ -64,6 +65,15 @@ final appRouter = GoRouter(
     ),
     // Open above both the full-screen celebration and regular shell pages.
     GoRoute(
+      path: '/rewards/:id/promocode',
+      builder: (context, state) => AppShell(
+        child: RewardDetailPage(
+          id: state.pathParameters['id']!,
+          showPromocode: true,
+        ),
+      ),
+    ),
+    GoRoute(
       path: '/rewards/:id',
       builder: (context, state) =>
           AppShell(child: RewardDetailPage(id: state.pathParameters['id']!)),
@@ -94,6 +104,10 @@ final appRouter = GoRouter(
               const NoTransitionPage(child: HomePage()),
         ),
         GoRoute(
+          path: Routes.smilePayment,
+          builder: (context, state) => const SmilePaymentPage(),
+        ),
+        GoRoute(
           path: Routes.levelDetails,
           builder: (context, state) => const LevelPage(),
         ),
@@ -107,14 +121,21 @@ final appRouter = GoRouter(
               const NoTransitionPage(child: ActivityPage()),
         ),
         GoRoute(
+          path: Routes.activityChallenges,
+          pageBuilder: (context, state) =>
+              const NoTransitionPage(child: ActivityPage(showAvailable: true)),
+        ),
+        GoRoute(
           path: '/achievements/:id',
           builder: (context, state) =>
               AchievementDetailPage(id: state.pathParameters['id']!),
         ),
         GoRoute(
           path: Routes.rating,
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: RatingPage()),
+          pageBuilder: (context, state) => NoTransitionPage(
+            key: state.pageKey,
+            child: RatingPage(fromAccount: state.extra == true),
+          ),
         ),
         GoRoute(
           path: Routes.rewards,
@@ -130,6 +151,7 @@ abstract final class Routes {
   static const splash = '/splash';
   static const home = '/home';
   static const storesMap = '/stores-map';
+  static const smilePayment = '/home/smile-payment';
   static const account = '/account';
   static const accountEdit = '/account/edit';
   static const rating = '/rating';

@@ -23,8 +23,8 @@ class AppShell extends StatelessWidget {
     ),
     _TabItem(
       route: Routes.rating,
-      icon: _CrownIcon(),
-      activeIcon: _CrownIcon(),
+      icon: CrownIcon(),
+      activeIcon: CrownIcon(),
       label: 'Рейтинг',
     ),
     _TabItem(
@@ -157,8 +157,8 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-class _CrownIcon extends StatelessWidget {
-  const _CrownIcon();
+class CrownIcon extends StatelessWidget {
+  const CrownIcon({super.key});
 
   @override
   Widget build(BuildContext context) => CustomPaint(

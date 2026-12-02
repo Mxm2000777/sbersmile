@@ -34,7 +34,7 @@ void main() {
     expect(find.text('Не удалось загрузить аккаунт'), findsOneWidget);
     await tester.tap(find.text('Повторить'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Создать аккаунт'));
+    await tester.tap(find.text('Войти\nпо логину'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Создать аккаунт'));
     await tester.pumpAndSettle();
@@ -67,12 +67,16 @@ void main() {
     expect(find.text('maria@example.ru'), findsOneWidget);
     expect((await tester.runAsync(service.getProfile))!.xp, 600);
 
+    await tester.tap(find.byTooltip('Настройки аккаунта'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Редактировать'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Не сохранять');
     await tester.tap(find.byTooltip('Назад'));
     await tester.pumpAndSettle();
     expect(find.text('Мария'), findsOneWidget);
+    await tester.tap(find.byTooltip('Настройки аккаунта'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Редактировать'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Анна');

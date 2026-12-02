@@ -198,7 +198,7 @@ class AchievementClaimPage extends StatelessWidget {
                                   onPressed: () {
                                     if (achievement.rewardTitle.isNotEmpty) {
                                       context.push(
-                                        Routes.reward(
+                                        Routes.rewardPromocode(
                                           'achievement-${achievement.id}',
                                         ),
                                       );

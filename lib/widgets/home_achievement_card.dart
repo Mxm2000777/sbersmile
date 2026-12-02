@@ -19,13 +19,13 @@ class HomeAchievementCard extends StatelessWidget {
     final description = achievement?.description ?? 'Оплати улыбкой 1 раз';
     final progress = (achievement?.progress ?? 0.0).clamp(0.0, 1.0);
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       child: Container(
-        height: 152,
-        padding: const EdgeInsets.all(14),
+        constraints: BoxConstraints(minHeight: progress > 0 ? 174 : 134),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: HomeColors.cardMuted,
+          gradient: HomeColors.homeTileGradient,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
@@ -34,22 +34,14 @@ class HomeAchievementCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: HomeColors.purpleSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.sentiment_satisfied_alt_rounded,
-                    color: HomeColors.purpleAccent,
-                    size: 20,
-                  ),
+                const Icon(
+                  Icons.workspace_premium_outlined,
+                  color: HomeColors.purpleAccent,
+                  size: 18,
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: HomeColors.textMuted,
+                  color: HomeColors.purpleAccent,
                   size: 18,
                 ),
               ],
@@ -76,18 +68,27 @@ class HomeAchievementCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            const Spacer(),
+            const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 5,
-                backgroundColor: const Color(0xFFDADDE4),
+                backgroundColor: progress == 0
+                    ? HomeColors.purpleSoft
+                    : Colors.white,
                 valueColor: const AlwaysStoppedAnimation<Color>(
                   HomeColors.purpleAccent,
                 ),
               ),
             ),
+            if (achievement case final item? when progress > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                '${item.current} из ${item.target}',
+                style: const TextStyle(color: Color(0xFF7146DA), fontSize: 11),
+              ),
+            ],
           ],
         ),
       ),

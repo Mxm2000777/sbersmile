@@ -5,15 +5,17 @@ import '../widgets/achievements_catalog.dart';
 import '../widgets/activity_challenges.dart';
 
 class ActivityPage extends StatefulWidget {
-  const ActivityPage({super.key});
+  const ActivityPage({super.key, this.showAvailable = false});
+
+  final bool showAvailable;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
 }
 
 class _ActivityPageState extends State<ActivityPage> {
-  int _tab = 0;
-  int _challengeFilter = 0;
+  late int _tab = widget.showAvailable ? 1 : 0;
+  late int _challengeFilter = widget.showAvailable ? 1 : 0;
 
   void _availableActivities() => setState(() {
     _tab = 1;

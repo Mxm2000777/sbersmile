@@ -17,20 +17,13 @@ class HomeRewardsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final firstReward = claimedRewards.isNotEmpty ? claimedRewards.first : null;
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: HomeColors.cardWhite,
+          gradient: HomeColors.homeTileGradient,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-          ],
         ),
         child: Row(
           children: [
@@ -38,14 +31,22 @@ class HomeRewardsCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: HomeColors.greenSoft,
+                color: firstReward == null ? const Color(0xFFCAF2D3) : null,
+                gradient: firstReward != null
+                    ? const LinearGradient(
+                        colors: [Color(0xFF13A7A2), Color(0xFF9CCC58)],
+                        begin: Alignment.bottomLeft,
+                        end: Alignment.topRight,
+                      )
+                    : null,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Center(
                 child: firstReward != null
-                    ? Text(
-                        firstReward.emoji,
-                        style: const TextStyle(fontSize: 22),
+                    ? const Icon(
+                        Icons.star_border_rounded,
+                        color: Colors.white,
+                        size: 22,
                       )
                     : const Icon(
                         Icons.card_giftcard_rounded,
@@ -69,9 +70,7 @@ class HomeRewardsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    firstReward != null
-                        ? '${firstReward.brand} • ${firstReward.description}'
-                        : 'Платите улыбкой и выполняйте задания\nнаграды от сервисов Сбера придут сюда',
+                    firstReward != null ? firstReward.description : 'Платите улыбкой и выполняйте задания\nнаграды от сервисов Сбера придут сюда',
                     style: const TextStyle(
                       color: HomeColors.textSecondary,
                       fontSize: 12,
@@ -81,6 +80,22 @@ class HomeRewardsCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (firstReward != null) ...[
+              const SizedBox(width: 8),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  child: Text(
+                    'Новая',
+                    style: TextStyle(color: Color(0xFF127B25), fontSize: 11),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

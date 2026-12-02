@@ -20,7 +20,7 @@ class HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = name.trim().isNotEmpty
         ? name.trim().characters.first.toUpperCase()
-        : 'А';
+        : '';
 
     return Row(
       children: [
@@ -48,14 +48,19 @@ class HomeHeader extends StatelessWidget {
                     ),
                   ),
                   child: Center(
-                    child: Text(
-                      initial,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: initial.isEmpty
+                        ? const Icon(
+                            Icons.person_outline_rounded,
+                            color: Colors.white,
+                          )
+                        : Text(
+                            initial,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -87,10 +92,10 @@ class HomeHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 1),
-              const Text(
-                'Добро пожаловать!',
-                style: TextStyle(
-                  color: HomeColors.textSecondary,
+              Text(
+                initial.isEmpty ? 'Добро пожаловать!' : 'Привет, $name!',
+                style: const TextStyle(
+                  color: HomeColors.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
                 ),
@@ -98,34 +103,24 @@ class HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        GestureDetector(
-          onTap: onNotificationTap,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: HomeColors.cardWhite,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
+        IconButton(
+          tooltip: 'Уведомления',
+          onPressed: onNotificationTap,
+          icon: SizedBox(
+            width: 24,
+            height: 24,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 const Icon(
                   Icons.notifications_none_rounded,
                   color: HomeColors.textPrimary,
-                  size: 22,
+                  size: 20,
                 ),
                 if (hasUnreadNotifications)
                   Positioned(
-                    top: 10,
-                    right: 11,
+                    top: 0,
+                    right: 0,
                     child: Container(
                       width: 7,
                       height: 7,

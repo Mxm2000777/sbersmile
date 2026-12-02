@@ -5,10 +5,46 @@ import 'package:hti8/core/game_service.dart';
 import 'package:hti8/core/mock_game_service.dart';
 import 'package:hti8/core/smile_stores.dart';
 import 'package:hti8/main.dart';
+import 'package:hti8/pages/smile_payment_page.dart';
 import 'package:hti8/pages/stores_map_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('New home opens the smile payment guide and the stores map', (
+    tester,
+  ) async {
+    final originalService = GameService.instance;
+    GameService.instance = MockGameService(isNewUser: true);
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() {
+      GameService.instance = originalService;
+      debugDefaultTargetPlatformOverride = null;
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const SberSmileApp());
+    appRouter.go(Routes.home);
+    await tester.pumpAndSettle();
+    expect(find.text('Уровень 1'), findsOneWidget);
+    expect(find.text('Добро пожаловать!'), findsOneWidget);
+
+    await tester.tap(find.text('Погладь меня\nя мурлычу'));
+    await tester.pump();
+    expect(find.text('Мрр-мрр... Спасибо!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Погладь меня\nя мурлычу'), findsOneWidget);
+
+    await tester.tap(find.text('Подключить'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SmilePaymentPage), findsOneWidget);
+    final storesButton = find.text('Где принимают оплату улыбкой');
+    await tester.scrollUntilVisible(storesButton, 160);
+    await tester.tap(storesButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(StoresMapPage), findsOneWidget);
+  });
+
   test('Store coordinates keep latitude and longitude in separate fields', () {
     const store = SmileStore(
       id: 'test',
@@ -38,8 +74,8 @@ void main() {
     await tester.pumpWidget(const SberSmileApp());
     appRouter.go(Routes.home);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Где платить улыбкой'));
-    await tester.tap(find.text('Где платить улыбкой'));
+    await tester.ensureVisible(find.text('Оплата улыбкой'));
+    await tester.tap(find.text('Оплата улыбкой'));
     await tester.pumpAndSettle();
     expect(find.byType(StoresMapPage), findsOneWidget);
     expect(
@@ -53,7 +89,7 @@ void main() {
     await tester.tap(find.byTooltip('Назад'));
     await tester.pumpAndSettle();
     expect(find.byType(StoresMapPage), findsNothing);
-    expect(find.text('Где платить улыбкой'), findsOneWidget);
+    expect(find.text('Оплата улыбкой'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

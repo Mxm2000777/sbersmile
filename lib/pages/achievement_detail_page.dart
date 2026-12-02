@@ -371,8 +371,9 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
                 )
               else if (a.rewardTitle.isNotEmpty)
                 FilledButton.icon(
-                  onPressed: () =>
-                      context.push(Routes.reward('achievement-${a.id}')),
+                  onPressed: () => context.push(
+                    Routes.rewardPromocode('achievement-${a.id}'),
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: color,
                     foregroundColor: Colors.white,

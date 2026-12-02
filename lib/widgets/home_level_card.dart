@@ -11,24 +11,13 @@ class HomeLevelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-            colors: [HomeColors.sberGreenBright, HomeColors.sberGreenDark],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: HomeColors.sberGreen.withValues(alpha: 0.22),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          gradient: HomeColors.homeCardGradient,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,8 +25,8 @@ class HomeLevelCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.22),
                     borderRadius: BorderRadius.circular(13),
@@ -120,7 +109,9 @@ class HomeLevelCard extends StatelessWidget {
             Text(
               profile.totalPayments == 0
                   ? 'Первая оплата улыбкой сразу +50 XP'
-                  : 'До следующего уровня осталось ${(profile.xpToNextLevel - profile.xp).clamp(0, 999999)} XP',
+                  : profile.level >= UserProfile.levelNames.length
+                  ? 'Достигнут максимальный уровень'
+                  : 'Ещё ${(profile.xpToNextLevel - profile.xp).clamp(0, 999999)} XP до уровня ${profile.level + 1} «${UserProfile.levelNames[profile.level]}»',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.85),
                 fontSize: 12.5,

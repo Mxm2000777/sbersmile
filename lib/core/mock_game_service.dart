@@ -2,12 +2,36 @@ import 'game_service.dart';
 import 'models.dart';
 
 class MockGameService implements GameService {
+  MockGameService({this.isNewUser = false, bool withDemoAccount = false})
+    : _withDemoAccount = withDemoAccount && !isNewUser;
+
+  final bool isNewUser;
+  final bool _withDemoAccount;
   final Set<String> _joinedChallenges = {};
-  AccountData? _account;
+  late AccountData? _account = _withDemoAccount
+      ? const AccountData(
+          name: 'Анна',
+          email: 'anna@example.com',
+          handle: 'anna_smile',
+          city: 'Москва',
+          sberIdConnected: true,
+        )
+      : null;
+  int? _scoreBeforeAccountPayment;
+  static const _accountPaymentXp = 50;
+  bool get _hasAccountPayment => _scoreBeforeAccountPayment != null;
+  int get _streakDays =>
+      (isNewUser
+          ? 0
+          : _withDemoAccount
+          ? 3
+          : 5) +
+      (_hasAccountPayment ? 1 : 0);
   bool _paymentXpCollected = false;
   bool _streakRewardClaimed = false;
   int _achievementXp = 0;
   final List<Reward> _achievementRewards = [];
+  final Map<String, Reward> _collectedOffers = {};
   final DateTime _today = DateTime.now();
 
   static const _streakReward = Reward(
@@ -23,9 +47,10 @@ class MockGameService implements GameService {
   );
 
   int get _xp =>
-      450 +
+      (isNewUser ? 0 : 450) +
       (_paymentXpCollected ? 150 : 0) +
       (_streakRewardClaimed ? 100 : 0) +
+      (_hasAccountPayment ? _accountPaymentXp : 0) +
       _achievementXp;
 
   static const _levelReward = Reward(
@@ -42,17 +67,21 @@ class MockGameService implements GameService {
 
   UserProfile get _profile => UserProfile(
     id: 'mock-user-1',
-    name: _account?.name ?? 'Алексей',
-    level: _xp >= 1000
+    name: _account?.name ?? (isNewUser ? '' : 'Анна'),
+    level: isNewUser
+        ? 1
+        : _xp >= 1000
         ? 5
         : _xp >= 600
         ? 4
         : 3,
     xp: _xp,
     xpToNextLevel: _xp >= 600 ? 1000 : 600,
-    totalPayments: _paymentXpCollected ? 45 : 42,
+    totalPayments:
+        (isNewUser ? 0 : (_paymentXpCollected ? 45 : 42)) +
+        (_hasAccountPayment ? 1 : 0),
     avatarEmoji: '🧑',
-    pendingPaymentXp: _paymentXpCollected ? 0 : 150,
+    pendingPaymentXp: isNewUser || _paymentXpCollected ? 0 : 150,
   );
 
   @override
@@ -76,13 +105,78 @@ class MockGameService implements GameService {
         AccountData.validateName(name) ?? AccountData.validateEmail(email);
     if (error != null) throw ArgumentError(error);
     await _delay();
-    return _account = AccountData(name: name.trim(), email: email.trim());
+    return _account =
+        _account?.copyWith(name: name.trim(), email: email.trim()) ??
+        AccountData(name: name.trim(), email: email.trim());
+  }
+
+  @override
+  Future<AccountData> updateAccountPreferences({
+    bool? notificationsEnabled,
+    bool? profileVisible,
+  }) async {
+    await _delay();
+    final account = _account;
+    if (account == null) throw StateError('Нет аккаунта');
+    return _account = account.copyWith(
+      notificationsEnabled: notificationsEnabled,
+      profileVisible: profileVisible,
+    );
+  }
+
+  @override
+  Future<AccountOverview> getAccountOverview() async {
+    await _delay();
+    final yesterday = DateTime(
+      _today.year,
+      _today.month,
+      _today.day - 1,
+      18,
+      32,
+    );
+    return AccountOverview(
+      profile: _profile,
+      streakDays: _streakDays,
+      claimedAchievements: _achievements.where((a) => a.claimed).length,
+      totalAchievements: _achievements.length,
+      rank: _leaderboard().currentUser?.rank,
+      activity: [
+        if (_hasAccountPayment)
+          AccountActivity(
+            kind: AccountActivityKind.smilePayment,
+            at: _today,
+            xp: _accountPaymentXp,
+          ),
+        if (!isNewUser) ...[
+          AccountActivity(
+            kind: AccountActivityKind.smilePayment,
+            at: yesterday,
+            xp: 50,
+          ),
+          AccountActivity(
+            kind: AccountActivityKind.streakDay,
+            at: yesterday,
+            xp: 20,
+          ),
+        ],
+      ],
+      canCollectPaymentXp: _account != null && !_hasAccountPayment,
+    );
+  }
+
+  @override
+  Future<void> collectAccountPaymentXp() async {
+    await _delay();
+    if (_account == null) throw StateError('Нет аккаунта');
+    if (_hasAccountPayment) return;
+    _scoreBeforeAccountPayment = _xp;
+    _advancePaymentAchievements(1);
   }
 
   @override
   Future<LevelUpResult?> collectPaymentXp() async {
     await _delay();
-    if (_paymentXpCollected) return null;
+    if (isNewUser || _paymentXpCollected) return null;
     // Demo: three recent payments, 50 XP each. XP is cumulative.
     _paymentXpCollected = true;
     _advancePaymentAchievements(3);
@@ -96,21 +190,35 @@ class MockGameService implements GameService {
   @override
   Future<StreakData> getStreak() async {
     await _delay();
+    if (isNewUser && !_hasAccountPayment) {
+      return StreakData(
+        currentStreak: 0,
+        longestStreak: 0,
+        paidToday: false,
+        rewardAvailable: false,
+        today: _today,
+      );
+    }
     return StreakData(
-      currentStreak: 5,
-      longestStreak: 12,
-      paidToday: false,
-      rewardAvailable: !_streakRewardClaimed,
+      currentStreak: _streakDays,
+      longestStreak: isNewUser ? _streakDays : 12,
+      paidToday: _hasAccountPayment,
+      rewardAvailable: _streakDays >= 5 && !_streakRewardClaimed,
       checkpointClaimed: _streakRewardClaimed,
       today: _today,
       paymentDates: [
-        for (var daysAgo = 1; daysAgo <= 5; daysAgo++)
+        for (
+          var daysAgo = _hasAccountPayment ? 0 : 1;
+          daysAgo < _streakDays + (_hasAccountPayment ? 0 : 1);
+          daysAgo++
+        )
           DateTime(_today.year, _today.month, _today.day - daysAgo),
-        for (var daysAgo = 12; daysAgo <= 23; daysAgo++)
-          DateTime(_today.year, _today.month, _today.day - daysAgo),
+        if (!isNewUser)
+          for (var daysAgo = 12; daysAgo <= 23; daysAgo++)
+            DateTime(_today.year, _today.month, _today.day - daysAgo),
       ],
       rewardDates: [
-        DateTime(_today.year, _today.month, _today.day - 19),
+        if (!isNewUser) DateTime(_today.year, _today.month, _today.day - 19),
         if (_streakRewardClaimed)
           DateTime(_today.year, _today.month, _today.day - 1),
       ],
@@ -285,16 +393,16 @@ class MockGameService implements GameService {
     title: title,
     description: description,
     emoji: '🏅',
-    unlocked: current >= target,
-    progress: current / target,
+    unlocked: !isNewUser && current >= target,
+    progress: isNewUser ? 0 : current / target,
     xpReward: xp,
-    current: current,
+    current: isNewUser ? 0 : current,
     target: target,
     category: category,
     condition: condition.isEmpty ? description : condition,
     details: details.isEmpty ? description : details,
     rewardTitle: reward,
-    claimedAt: claimed
+    claimedAt: claimed && !isNewUser
         ? DateTime(_today.year, _today.month, _today.day - 3)
         : null,
   );
@@ -320,16 +428,18 @@ class MockGameService implements GameService {
     await _delay();
     final now = DateTime.now();
     return [
-      Challenge(
-        id: 'ch-3days',
-        title: 'Неделя улыбок',
-        description: '5 оплат улыбкой за 7 дней',
-        emoji: '📅',
-        progress: 0.66,
-        xpReward: 150,
-        expiresAt: now.add(const Duration(days: 2)),
-        completed: false,
-      ),
+      if (!isNewUser)
+        Challenge(
+          id: 'ch-3days',
+          title: 'Неделя улыбок',
+          description: '5 оплат улыбкой за 7 дней',
+          emoji: '📅',
+          progress: 0.6,
+          paymentTarget: 5,
+          xpReward: 150,
+          expiresAt: now.add(const Duration(days: 2, hours: 14)),
+          completed: false,
+        ),
       Challenge(
         id: 'ch-cafe',
         title: 'Улыбка на все случаи',
@@ -362,123 +472,243 @@ class MockGameService implements GameService {
         expiresAt: now.add(const Duration(days: 14)),
         completed: false,
       ),
-      Challenge(
-        id: 'ch-first',
-        title: 'Первые шаги',
-        description: '3 оплаты улыбкой за неделю',
-        emoji: '✓',
-        progress: 1.0,
-        xpReward: 100,
-        expiresAt: now.add(const Duration(days: 10)),
-        completed: true,
-      ),
-      Challenge(
-        id: 'ch-weekend',
-        title: 'Выходные с улыбкой',
-        description: 'Оплати улыбкой в субботу и воскресенье',
-        emoji: '☆',
-        progress: 1,
-        xpReward: 120,
-        expiresAt: now.add(const Duration(days: 10)),
-        completed: true,
-      ),
-      Challenge(
-        id: 'ch-lunch',
-        title: 'Обеденный перерыв',
-        description: '4 оплаты улыбкой с 12 до 15 часов',
-        emoji: '◷',
-        progress: 0.5,
-        xpReward: 100,
-        expiresAt: now.subtract(const Duration(days: 1)),
-        completed: false,
-        expired: true,
-      ),
-      Challenge(
-        id: 'ch-cash',
-        title: 'Кэш больше не нужен',
-        description: '7 оплат улыбкой за 7 дней',
-        emoji: '♕',
-        progress: 1,
-        xpReward: 100,
-        expiresAt: now.add(const Duration(days: 10)),
-        completed: true,
-      ),
+      if (!isNewUser)
+        Challenge(
+          id: 'ch-first',
+          title: 'Первые шаги',
+          description: '3 оплаты улыбкой за неделю',
+          emoji: '✓',
+          progress: 1.0,
+          xpReward: 100,
+          expiresAt: now.add(const Duration(days: 10)),
+          completed: true,
+        ),
+      if (!isNewUser)
+        Challenge(
+          id: 'ch-weekend',
+          title: 'Выходные с улыбкой',
+          description: 'Оплати улыбкой в субботу и воскресенье',
+          emoji: '☆',
+          progress: 1,
+          xpReward: 120,
+          expiresAt: now.add(const Duration(days: 10)),
+          completed: true,
+        ),
+      if (!isNewUser)
+        Challenge(
+          id: 'ch-lunch',
+          title: 'Обеденный перерыв',
+          description: '4 оплаты улыбкой с 12 до 15 часов',
+          emoji: '◷',
+          progress: 0.5,
+          xpReward: 100,
+          expiresAt: now.subtract(const Duration(days: 1)),
+          completed: false,
+          expired: true,
+        ),
+      if (!isNewUser)
+        Challenge(
+          id: 'ch-cash',
+          title: 'Кэш больше не нужен',
+          description: '7 оплат улыбкой за 7 дней',
+          emoji: '♕',
+          progress: 1,
+          xpReward: 100,
+          expiresAt: now.add(const Duration(days: 10)),
+          completed: true,
+        ),
     ];
   }
 
   @override
   Future<List<Reward>> getRewards() async {
     await _delay();
-    return [
-      ..._achievementRewards,
-      if (_streakRewardClaimed) _streakReward,
-      if (_paymentXpCollected) _levelReward,
-      const Reward(
-        id: 'rw-coffee',
-        title: 'Кофе бесплатно',
-        brand: 'Кофе Хауз',
-        description: 'Один американо за наш счёт',
-        pointsCost: 500,
-        emoji: '☕',
-        claimed: false,
-      ),
-      const Reward(
-        id: 'rw-cashback',
-        title: 'Кэшбэк 5%',
-        brand: 'СберМаркет',
-        description: 'На следующие 3 покупки',
-        pointsCost: 300,
-        emoji: '💰',
-        claimed: false,
-      ),
-      const Reward(
-        id: 'rw-cinema',
-        title: 'Билет в кино',
-        brand: 'Кинопоиск',
-        description: 'Один билет на любой сеанс',
-        pointsCost: 1200,
-        emoji: '🎬',
-        claimed: false,
-      ),
-    ];
+    return _rewards();
   }
 
   @override
-  Future<List<LeaderboardEntry>> getLeaderboard() async {
+  Future<Reward?> getReward(String id) async {
     await _delay();
+    return _rewards().where((reward) => reward.id == id).firstOrNull;
+  }
+
+  List<Reward> _rewards() {
     return [
-      const LeaderboardEntry(
-        rank: 1,
-        name: 'Мария К.',
-        score: 1840,
-        avatarEmoji: '👩',
-      ),
-      const LeaderboardEntry(
-        rank: 2,
-        name: 'Иван П.',
-        score: 1620,
-        avatarEmoji: '👨',
-      ),
-      const LeaderboardEntry(
-        rank: 3,
-        name: 'Анна С.',
-        score: 1410,
-        avatarEmoji: '👩',
-      ),
-      const LeaderboardEntry(
-        rank: 14,
-        name: 'Алексей (вы)',
-        score: 760,
-        avatarEmoji: '🧑',
-        isCurrentUser: true,
-      ),
+      ..._achievementRewards,
+      if (_streakRewardClaimed) _streakReward,
+      if (_profile.level >= 4) _levelReward,
+      if (!isNewUser)
+        for (final reward in _demoOffers())
+          _collectedOffers[reward.id] ?? reward,
     ];
+  }
+
+  List<Reward> _demoOffers() => [
+    Reward(
+      id: 'rw-cinema-month',
+      brand: 'Okko',
+      title: '30 дней подписки бесплатно',
+      description: 'Новые фильмы и сериалы без рекламы',
+      details: 'Полный доступ к фильмам, сериалам и спортивным трансляциям на 30 дней. Автопродление можно отключить в любой момент.',
+      terms: 'Для новых и вернувшихся пользователей, 1 раз на аккаунт',
+      instructions: 'Введите промокод в приложении Okko в разделе «Промокоды»',
+      logo: 'okko',
+      benefit: '30 дн.',
+      savings: 'Выгода 399 ₽',
+      source: 'За уровень 3',
+      sourceDetails: 'Уровень 3 «Исследователь»',
+      expiresAt: _today.add(const Duration(days: 29)),
+      serviceUrl: Uri.https('okko.tv'),
+      emoji: '☆',
+      pointsCost: 0,
+      claimed: false,
+    ),
+    Reward(
+      id: 'rw-drinkit',
+      brand: 'Дринкит',
+      title: 'Кофе в подарок',
+      description: 'При заказе от 300 ₽ в партнёрских кофейнях',
+      terms: 'Один напиток в подарок при заказе от 300 ₽',
+      instructions: 'Покажите промокод при заказе в кофейне',
+      logo: 'drinkit',
+      benefit: '0 ₽',
+      source: 'За серию 5 дней',
+      expiresAt: _today.add(const Duration(days: 13)),
+      emoji: '☕',
+      pointsCost: 0,
+      claimed: false,
+    ),
+    if (_profile.level < 4)
+      Reward(
+        id: 'rw-samokat-locked',
+        brand: 'Самокат',
+        title: '−300 ₽ на доставку продуктов',
+        description: 'Награда за достижение уровня 4',
+        logo: 'samokat',
+        benefit: '−300 ₽',
+        source: 'Уровень 4 · ещё ${600 - _xp} XP',
+        locked: true,
+        emoji: '🛒',
+        pointsCost: 0,
+        claimed: false,
+      ),
+    Reward(
+      id: 'rw-zvuk',
+      brand: 'Звук',
+      title: '2 месяца музыки',
+      description: 'Доступ к музыке на два месяца',
+      logo: 'zvuk',
+      benefit: '2 мес.',
+      source: 'Уровень 5',
+      locked: _profile.level < 5,
+      emoji: '🎵',
+      pointsCost: 0,
+      claimed: false,
+    ),
+    Reward(
+      id: 'rw-taxi',
+      brand: 'Яндекс GO',
+      title: '−20% на поездку',
+      description: 'Скидка на одну поездку',
+      logo: 'taxi',
+      benefit: '−20%',
+      promocode: 'TAXI-SMILE20',
+      expiresAt: _today.add(const Duration(days: 5)),
+      emoji: '🚕',
+      pointsCost: 0,
+      claimed: true,
+    ),
+    const Reward(
+      id: 'rw-health',
+      brand: 'СберЗдоровье',
+      title: 'Онлайн-консультация терапевта',
+      description: 'Скидка на онлайн-консультацию',
+      logo: 'health',
+      benefit: '−50%',
+      promocode: 'HEALTH-7Q2X',
+      used: true,
+      emoji: '✚',
+      pointsCost: 0,
+      claimed: true,
+    ),
+    Reward(
+      id: 'rw-samokat-expired',
+      brand: 'Самокат',
+      title: '−200 ₽ на первый заказ',
+      description: 'Скидка на первый заказ',
+      logo: 'samokat',
+      benefit: '−200 ₽',
+      promocode: 'SAMOKAT-SMILE200',
+      expiresAt: DateTime(_today.year, _today.month - 1, 1),
+      emoji: '🛒',
+      pointsCost: 0,
+      claimed: true,
+    ),
+  ];
+
+  @override
+  Future<Leaderboard> getLeaderboard() async {
+    await _delay();
+    return _leaderboard();
+  }
+
+  static const _otherParticipants = [
+    ('Елена', 820),
+    ('Павел', 640),
+    ('Михаил', 480),
+    ('Ольга', 420),
+    ('Дмитрий', 360),
+  ];
+
+  int _rankFor(int score) =>
+      1 + _otherParticipants.where((person) => person.$2 >= score).length;
+
+  Leaderboard _leaderboard() {
+    final profile = _profile;
+    final showCurrent = profile.name.isNotEmpty;
+    final rank = _rankFor(profile.xp);
+    final previousScore = _scoreBeforeAccountPayment;
+    final trackPayment =
+        previousScore != null &&
+        profile.xp == previousScore + _accountPaymentXp;
+    final previousRank = trackPayment ? _rankFor(previousScore) : rank;
+    final current = showCurrent
+        ? LeaderboardEntry(
+            rank: rank,
+            name: profile.name,
+            score: profile.xp,
+            levelTitle: profile.levelTitle,
+            isCurrentUser: true,
+            positionChange: previousRank - rank,
+          )
+        : null;
+    final entries = [
+      for (final (index, (name, score)) in _otherParticipants.indexed)
+        LeaderboardEntry(
+          rank: index + 1 + (showCurrent && index + 1 >= rank ? 1 : 0),
+          name: name,
+          score: score,
+          levelTitle: 'Исследователь',
+          positionChange:
+              showCurrent && index + 1 >= rank && index + 1 < previousRank
+              ? -1
+              : 0,
+        ),
+      ?current,
+    ]..sort((left, right) => left.rank.compareTo(right.rank));
+    return Leaderboard(
+      entries: entries,
+      currentUser: current,
+      handle: _account?.handle,
+      latestPaymentXp: trackPayment ? _accountPaymentXp : 0,
+      profileVisible: _account?.profileVisible ?? true,
+    );
   }
 
   @override
   Future<StreakRewardResult?> claimStreakReward() async {
     await _delay();
-    if (_streakRewardClaimed) return null;
+    if (_streakDays < 5 || _streakRewardClaimed) return null;
     _streakRewardClaimed = true;
     return const StreakRewardResult(
       days: 5,
@@ -509,6 +739,8 @@ class MockGameService implements GameService {
           pointsCost: 0,
           emoji: '🎵',
           claimed: true,
+          logo: 'zvuk',
+          promocode: 'SMILE-MUSIC-DEMO',
         ),
       );
     }
@@ -527,7 +759,20 @@ class MockGameService implements GameService {
   @override
   Future<String> claimRewardPromocode(String id) async {
     await _delay();
-    return 'SMILE2024-MOCK';
+    final reward = _rewards().where((reward) => reward.id == id).firstOrNull;
+    if (reward == null) throw StateError('Награда не найдена');
+    if (reward.promocode case final code?) return code;
+    if (reward.status != RewardStatus.available) {
+      throw StateError('Награда недоступна');
+    }
+    final code = switch (id) {
+      'rw-cinema-month' => 'SMILE-OKKO-7Q2X',
+      'rw-drinkit' => 'SMILE-DRINKIT-DEMO',
+      'rw-zvuk' => 'SMILE-ZVUK-DEMO',
+      _ => throw StateError('Промокод недоступен'),
+    };
+    _collectedOffers[id] = reward.withPromocode(code);
+    return code;
   }
 
   Future<void> _delay() => Future.delayed(const Duration(milliseconds: 300));

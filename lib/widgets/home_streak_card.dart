@@ -23,13 +23,15 @@ class HomeStreakCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasStreak = streak.currentStreak > 0;
 
-    return GestureDetector(
+    const accent = Color(0xFFC64F15);
+    final untilReward = 5 - streak.currentStreak;
+    return InkWell(
       onTap: onTap,
       child: Container(
-        height: 152,
-        padding: const EdgeInsets.all(14),
+        constraints: BoxConstraints(minHeight: hasStreak ? 174 : 134),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: HomeColors.cardMuted,
+          gradient: HomeColors.homeTileGradient,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
@@ -38,24 +40,14 @@ class HomeStreakCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: HomeColors.cardWhite,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.local_fire_department_outlined,
-                    color: hasStreak
-                        ? HomeColors.sberGreen
-                        : HomeColors.textMuted,
-                    size: 20,
-                  ),
+                const Icon(
+                  Icons.local_fire_department_outlined,
+                  color: accent,
+                  size: 18,
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: HomeColors.textMuted,
+                  color: accent,
                   size: 18,
                 ),
               ],
@@ -65,14 +57,14 @@ class HomeStreakCard extends StatelessWidget {
               _daysLabel(streak.currentStreak),
               style: const TextStyle(
                 color: HomeColors.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 10),
             Text(
               hasStreak
-                  ? 'Рекорд: ${_daysLabel(streak.longestStreak)}'
+                  ? 'Серия оплат улыбкой'
                   : 'Серия начнётся с первой оплаты',
               style: const TextStyle(
                 color: HomeColors.textSecondary,
@@ -82,6 +74,37 @@ class HomeStreakCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
+            if (hasStreak) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var day = 1; day <= 7; day++)
+                    Expanded(
+                      child: Container(
+                        height: 6,
+                        margin: EdgeInsets.only(right: day == 7 ? 0 : 4),
+                        decoration: BoxDecoration(
+                          color: day <= streak.currentStreak
+                              ? const Color(0xFFFF7528)
+                              : day == 5
+                              ? const Color(0xFFFFBE19)
+                              : const Color(0xFFCED3D6),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                untilReward > 0
+                    ? 'Награда через ${_daysLabel(untilReward)}'
+                    : streak.checkpointClaimed
+                    ? 'Награда получена'
+                    : 'Награда доступна',
+                style: const TextStyle(color: accent, fontSize: 11),
+              ),
+            ],
           ],
         ),
       ),
