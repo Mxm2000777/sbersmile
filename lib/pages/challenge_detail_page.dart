@@ -15,7 +15,7 @@ class ChallengeDetailPage extends StatefulWidget {
 }
 
 class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
-  late bool _joined = widget.challenge.progress > 0;
+  late bool _joined = widget.challenge.joined;
   bool _joining = false;
 
   Future<void> _join() async {
@@ -43,7 +43,7 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
     final c = widget.challenge;
     final expired = c.expired;
     final active = _joined && !expired;
-    final progress = active ? (c.progress == 0 ? .2 : c.progress) : c.progress;
+    final progress = c.progress;
     final progressCount = (progress * 5).round();
 
     return Theme(
@@ -410,8 +410,19 @@ String _periodLabel(Challenge c) {
   final end = c.expiresAt;
   final start = end.subtract(const Duration(days: 7));
   final months = [
-    '', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+    '',
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
   ];
   if (start.month == end.month) {
     return '${start.day}–${end.day} ${months[end.month]} ${end.year}';
@@ -421,8 +432,19 @@ String _periodLabel(Challenge c) {
 
 String _expiredDateLabel(DateTime d) {
   const months = [
-    '', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+    '',
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
   ];
   return '${d.day} ${months[d.month]}';
 }
@@ -450,8 +472,8 @@ class _DetailsPanel extends StatelessWidget {
         _DetailRow(
           icon: Icons.calendar_today_outlined,
           color: const Color(0xFF347DF4),
-          title: (challenge.expired || challenge.progress > 0) ? 'Период' : 'Срок',
-          value: (challenge.expired || challenge.progress > 0)
+          title: (challenge.expired || challenge.joined) ? 'Период' : 'Срок',
+          value: (challenge.expired || challenge.joined)
               ? _periodLabel(challenge)
               : '${challenge.daysLeft} дней с момента участия',
         ),

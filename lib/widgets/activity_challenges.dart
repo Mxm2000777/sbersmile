@@ -59,14 +59,14 @@ class _ActivityChallengesState extends State<ActivityChallenges> {
             final items = all
                 .where(
                   (c) => switch (widget.filter) {
-                    0 => c.progress > 0 && !c.completed && !c.expired,
-                    1 => c.progress == 0 && !c.completed && !c.expired,
+                    0 => c.joined && !c.completed && !c.expired,
+                    1 => !c.joined && !c.completed && !c.expired,
                     _ => c.completed || c.expired,
                   },
                 )
                 .toList();
             final availableCount = all
-                .where((c) => c.progress == 0 && !c.completed && !c.expired)
+                .where((c) => !c.joined && !c.completed && !c.expired)
                 .length;
 
             return RefreshIndicator(
@@ -159,7 +159,7 @@ class _ChallengeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final expired = c.expired;
     final completed = c.completed;
-    final active = !completed && !expired && c.progress > 0;
+    final active = !completed && !expired && c.joined;
     final accent = expired
         ? const Color(0xFFADB4BC)
         : completed

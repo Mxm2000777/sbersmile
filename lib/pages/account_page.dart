@@ -49,7 +49,6 @@ class _AccountPageState extends State<AccountPage> {
     try {
       await GameService.instance.collectAccountPaymentXp();
       if (!mounted) return;
-      _reload();
       await _open(Routes.rating, extra: true);
     } catch (_) {
       if (mounted) {

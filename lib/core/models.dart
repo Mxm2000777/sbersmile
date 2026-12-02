@@ -1,5 +1,4 @@
-// Data models — shared between mock service and future backend service.
-// When the backend is ready, implement [GameService] and swap the injection point in main.dart.
+// Data models shared by the demo and HTTP services.
 
 class AccountData {
   final String name;
@@ -148,6 +147,7 @@ class Achievement {
   final String condition;
   final String details;
   final String rewardTitle;
+  final String? rewardId;
   final String category;
   final DateTime? claimedAt;
 
@@ -164,6 +164,7 @@ class Achievement {
     this.condition = '',
     this.details = '',
     this.rewardTitle = '',
+    this.rewardId,
     this.category = 'smile',
     this.claimedAt,
   });
@@ -187,6 +188,7 @@ class Achievement {
     condition: condition,
     details: details,
     rewardTitle: rewardTitle,
+    rewardId: rewardId,
     category: category,
     claimedAt: receivedAt ?? claimedAt,
   );
@@ -198,6 +200,7 @@ class Challenge {
   final String description;
   final String emoji;
   final double progress;
+  final bool joined;
   final int xpReward;
   final DateTime expiresAt;
   final bool completed;
@@ -211,13 +214,14 @@ class Challenge {
     required this.description,
     required this.emoji,
     required this.progress,
+    bool? joined,
     required this.xpReward,
     required this.expiresAt,
     required this.completed,
     this.expired = false,
     this.rewardTitle = '',
     this.paymentTarget,
-  });
+  }) : joined = joined ?? (progress > 0);
 
   int get daysLeft => expiresAt.difference(DateTime.now()).inDays.clamp(0, 999);
 }

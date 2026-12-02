@@ -1,8 +1,7 @@
 import 'models.dart';
 import 'mock_game_service.dart';
 
-// Abstract contract — implement with a real HTTP/gRPC client when backend is ready.
-// Swap the instance in main.dart: GameService.instance = BackendGameService();
+// The app defaults to the demo service. main.dart selects HTTP when configured.
 abstract class GameService {
   static GameService instance = MockGameService(
     isNewUser: const bool.fromEnvironment('DEMO_NEW_USER'),

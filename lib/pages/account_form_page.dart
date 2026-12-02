@@ -77,10 +77,6 @@ class _AccountFormPageState extends State<AccountFormPage> {
                             : 'Редактирование аккаунта',
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Демо-версия: данные сохраняются до перезапуска приложения. Email пока не подтверждается.',
-                      ),
                       const SizedBox(height: 24),
                       AccountForm(initialAccount: snapshot.data, onSave: _save),
                     ],

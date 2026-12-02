@@ -6,7 +6,8 @@ import '../core/app_theme.dart';
 
 class AppShell extends StatelessWidget {
   final Widget child;
-  const AppShell({super.key, required this.child});
+  final bool showNavigation;
+  const AppShell({super.key, required this.child, this.showNavigation = true});
 
   static const _tabs = [
     _TabItem(
@@ -51,39 +52,42 @@ class AppShell extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: child,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE1E4E9))),
-        ),
-        child: Material(
-          color: Colors.white,
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: (40 + MediaQuery.textScalerOf(context).scale(11) * 1.5)
-                  .clamp(64.0, double.infinity),
-              child: Row(
-                children: List.generate(_tabs.length, (i) {
-                  final tab = _tabs[i];
-                  final active = i == currentIndex;
-                  return Expanded(
-                    child: _NavItem(
-                      tab: tab,
-                      active: active,
-                      onTap: () {
-                        if (!active || location != tab.route) {
-                          context.go(tab.route);
-                        }
-                      },
+      bottomNavigationBar: !showNavigation
+          ? null
+          : Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: Color(0xFFE1E4E9))),
+              ),
+              child: Material(
+                color: Colors.white,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    height:
+                        (40 + MediaQuery.textScalerOf(context).scale(11) * 1.5)
+                            .clamp(64.0, double.infinity),
+                    child: Row(
+                      children: List.generate(_tabs.length, (i) {
+                        final tab = _tabs[i];
+                        final active = i == currentIndex;
+                        return Expanded(
+                          child: _NavItem(
+                            tab: tab,
+                            active: active,
+                            onTap: () {
+                              if (!active || location != tab.route) {
+                                context.go(tab.route);
+                              }
+                            },
+                          ),
+                        );
+                      }),
                     ),
-                  );
-                }),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -402,6 +402,7 @@ class MockGameService implements GameService {
     condition: condition.isEmpty ? description : condition,
     details: details.isEmpty ? description : details,
     rewardTitle: reward,
+    rewardId: reward.isEmpty ? null : 'achievement-$id',
     claimedAt: claimed && !isNewUser
         ? DateTime(_today.year, _today.month, _today.day - 3)
         : null,
@@ -445,7 +446,8 @@ class MockGameService implements GameService {
         title: 'Улыбка на все случаи',
         description: 'Супермаркет, кафе и транспорт за 10 дней',
         emoji: '🛒',
-        progress: _joinedChallenges.contains('ch-cafe') ? 0.2 : 0.0,
+        progress: 0,
+        joined: _joinedChallenges.contains('ch-cafe'),
         xpReward: 300,
         rewardTitle: '+300 XP и промокод',
         expiresAt: now.add(const Duration(days: 10)),
@@ -457,6 +459,7 @@ class MockGameService implements GameService {
         description: '2 оплаты улыбкой в пятницу',
         emoji: '⚡',
         progress: 0,
+        joined: _joinedChallenges.contains('ch-friday'),
         xpReward: 80,
         expiresAt: now.add(const Duration(days: 1)),
         completed: false,
@@ -467,6 +470,7 @@ class MockGameService implements GameService {
         description: 'Достигни 5 уровня за 2 недели',
         emoji: '🚀',
         progress: 0,
+        joined: _joinedChallenges.contains('ch-level'),
         xpReward: 200,
         rewardTitle: '2 месяца музыки',
         expiresAt: now.add(const Duration(days: 14)),
@@ -728,10 +732,10 @@ class MockGameService implements GameService {
     final claimed = a.withProgress(a.target, receivedAt: DateTime.now());
     _achievements[index] = claimed;
     _achievementXp += a.xpReward;
-    if (a.rewardTitle.isNotEmpty) {
+    if (a.rewardId case final rewardId?) {
       _achievementRewards.add(
         Reward(
-          id: 'achievement-${a.id}',
+          id: rewardId,
           title: a.rewardTitle,
           brand: 'Звук',
           description:

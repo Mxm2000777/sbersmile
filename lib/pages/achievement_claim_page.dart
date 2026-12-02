@@ -196,11 +196,10 @@ class AchievementClaimPage extends StatelessWidget {
                                 const SizedBox(height: 12),
                                 TextButton(
                                   onPressed: () {
-                                    if (achievement.rewardTitle.isNotEmpty) {
+                                    if (achievement.rewardId
+                                        case final rewardId?) {
                                       context.push(
-                                        Routes.rewardPromocode(
-                                          'achievement-${achievement.id}',
-                                        ),
+                                        Routes.rewardPromocode(rewardId),
                                       );
                                     } else {
                                       showModalBottomSheet<void>(

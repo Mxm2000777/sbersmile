@@ -1,0 +1,248 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'game_api_json.dart';
+import 'game_service.dart';
+import 'models.dart';
+
+enum GameApiFailure { network, timeout, invalidResponse, http }
+
+final class GameApiException implements Exception {
+  const GameApiException(this.failure, {this.statusCode, this.code});
+
+  final GameApiFailure failure;
+  final int? statusCode;
+  final String? code;
+
+  @override
+  String toString() =>
+      'GameApiException(${failure.name}${statusCode == null ? '' : ', HTTP $statusCode'})';
+}
+
+final class HttpGameService implements GameService {
+  HttpGameService({
+    required Uri baseUrl,
+    http.Client? client,
+    this._accessToken,
+    this._timeout = const Duration(seconds: 10),
+  }) : _baseUrl = _validateBaseUrl(baseUrl),
+       _client = client ?? http.Client();
+
+  final Uri _baseUrl;
+  final http.Client _client;
+  final FutureOr<String?> Function()? _accessToken;
+  final Duration _timeout;
+
+  static Uri _validateBaseUrl(Uri url) {
+    if ((url.scheme != 'https' && url.scheme != 'http') ||
+        url.host.isEmpty ||
+        url.userInfo.isNotEmpty ||
+        url.hasQuery ||
+        url.hasFragment) {
+      throw ArgumentError('API_BASE_URL must be an absolute HTTP(S) URL.');
+    }
+    return url;
+  }
+
+  void close() => _client.close();
+
+  Future<http.Response> _send(
+    String method,
+    List<String> path,
+    Map<String, Object?>? body,
+  ) async {
+    final token = await _accessToken?.call();
+    final request = http.Request(
+      method,
+      _baseUrl.replace(
+        pathSegments: [
+          ..._baseUrl.pathSegments.where((segment) => segment.isNotEmpty),
+          ...path,
+        ],
+      ),
+    )..followRedirects = false;
+    request.headers['Accept'] = 'application/json';
+    if (token != null && token.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json; charset=utf-8';
+      request.bodyBytes = utf8.encode(jsonEncode(body));
+    }
+    return http.Response.fromStream(await _client.send(request));
+  }
+
+  Future<T> _request<T>(
+    String method,
+    List<String> path,
+    T Function(Object?) decode, {
+    Map<String, Object?>? body,
+    bool missingIsNull = false,
+    bool emptyIsNull = false,
+  }) async {
+    final http.Response response;
+    try {
+      response = await _send(method, path, body).timeout(_timeout);
+    } on TimeoutException {
+      throw const GameApiException(GameApiFailure.timeout);
+    } on http.ClientException {
+      throw const GameApiException(GameApiFailure.network);
+    }
+
+    final status = response.statusCode;
+    if ((missingIsNull && status == 404) || (emptyIsNull && status == 204)) {
+      return decode(null);
+    }
+    if (status < 200 || status >= 300) {
+      throw GameApiException(
+        GameApiFailure.http,
+        statusCode: status,
+        code: _errorCode(response),
+      );
+    }
+
+    try {
+      return decode(
+        response.bodyBytes.isEmpty
+            ? null
+            : jsonDecode(utf8.decode(response.bodyBytes)),
+      );
+    } on FormatException {
+      throw GameApiException(
+        GameApiFailure.invalidResponse,
+        statusCode: status,
+      );
+    } on TypeError {
+      throw GameApiException(
+        GameApiFailure.invalidResponse,
+        statusCode: status,
+      );
+    }
+  }
+
+  String? _errorCode(http.Response response) {
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is Map && body['code'] is String) return body['code'] as String;
+    } on FormatException {
+      // Fiber or an upstream proxy can return a non-JSON error.
+    }
+    return null;
+  }
+
+  @override
+  Future<UserProfile> getProfile() =>
+      _request('GET', ['profile'], GameApiJson.profile);
+
+  @override
+  Future<AccountData?> getAccount() => _request(
+    'GET',
+    ['account'],
+    (json) => json == null ? null : GameApiJson.account(json),
+    missingIsNull: true,
+  );
+
+  @override
+  Future<AccountOverview> getAccountOverview() =>
+      _request('GET', ['account', 'overview'], GameApiJson.overview);
+
+  @override
+  Future<AccountData> saveAccount({
+    required String name,
+    required String email,
+  }) {
+    final error =
+        AccountData.validateName(name) ?? AccountData.validateEmail(email);
+    if (error != null) throw ArgumentError(error);
+    return _request(
+      'PUT',
+      ['account'],
+      GameApiJson.account,
+      body: {'name': name.trim(), 'email': email.trim()},
+    );
+  }
+
+  @override
+  Future<AccountData> updateAccountPreferences({
+    bool? notificationsEnabled,
+    bool? profileVisible,
+  }) => _request(
+    'PATCH',
+    ['account', 'preferences'],
+    GameApiJson.account,
+    body: {
+      'notifications_enabled': ?notificationsEnabled,
+      'profile_visible': ?profileVisible,
+    },
+  );
+
+  @override
+  Future<void> collectAccountPaymentXp() =>
+      _request('POST', ['account', 'payment-xp', 'collect'], (_) {});
+
+  @override
+  Future<LevelUpResult?> collectPaymentXp() => _request(
+    'POST',
+    ['profile', 'payment-xp', 'collect'],
+    (json) => json == null ? null : GameApiJson.levelUp(json),
+    emptyIsNull: true,
+  );
+
+  @override
+  Future<StreakData> getStreak() =>
+      _request('GET', ['streak'], GameApiJson.streak);
+
+  @override
+  Future<List<Achievement>> getAchievements() =>
+      _request('GET', ['achievements'], GameApiJson.achievements);
+
+  @override
+  Future<List<Challenge>> getChallenges() =>
+      _request('GET', ['challenges'], GameApiJson.challenges);
+
+  @override
+  Future<List<Reward>> getRewards() =>
+      _request('GET', ['rewards'], GameApiJson.rewards);
+
+  @override
+  Future<Reward?> getReward(String id) => _request(
+    'GET',
+    ['rewards', id],
+    (json) => json == null ? null : GameApiJson.reward(json),
+    missingIsNull: true,
+  );
+
+  @override
+  Future<Leaderboard> getLeaderboard() =>
+      _request('GET', ['leaderboard'], GameApiJson.leaderboard);
+
+  @override
+  Future<StreakRewardResult?> claimStreakReward() => _request(
+    'POST',
+    ['streak', 'reward', 'claim'],
+    (json) => json == null ? null : GameApiJson.streakReward(json),
+    emptyIsNull: true,
+  );
+
+  @override
+  Future<Achievement?> claimAchievement(String id) => _request(
+    'POST',
+    ['achievements', id, 'claim'],
+    (json) => json == null ? null : GameApiJson.achievement(json),
+    emptyIsNull: true,
+  );
+
+  @override
+  Future<void> completeChallenge(String id) =>
+      _request('POST', ['challenges', id, 'complete'], (_) {});
+
+  @override
+  Future<void> joinChallenge(String id) =>
+      _request('POST', ['challenges', id, 'join'], (_) {});
+
+  @override
+  Future<String> claimRewardPromocode(String id) =>
+      _request('POST', ['rewards', id, 'claim'], GameApiJson.promocode);
+}

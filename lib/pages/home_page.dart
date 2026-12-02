@@ -144,7 +144,7 @@ class _HomePageState extends State<HomePage> {
     final featuredAchievement = _pickFeaturedAchievement(d.achievements);
     final claimedRewards = d.rewards.where((r) => r.claimed).toList();
     final activeChallenge = d.challenges
-        .where((c) => c.progress > 0 && !c.completed && !c.expired)
+        .where((c) => c.joined && !c.completed && !c.expired)
         .firstOrNull;
     final isNew = d.profile.totalPayments == 0;
     final cat = SberCat(

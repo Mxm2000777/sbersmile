@@ -5,6 +5,7 @@ import 'package:hti8/core/app_router.dart';
 import 'package:hti8/core/game_service.dart';
 import 'package:hti8/core/mock_game_service.dart';
 import 'package:hti8/main.dart';
+import 'package:hti8/widgets/home_level_card.dart';
 
 void main() {
   test(
@@ -36,7 +37,7 @@ void main() {
     },
   );
 
-  testWidgets('Account settings survive payment and the rating links back', (
+  testWidgets('Home opens the account, payment opens rating, and back works', (
     tester,
   ) async {
     final service = MockGameService(withDemoAccount: true);
@@ -49,10 +50,13 @@ void main() {
       tester.view.reset();
     });
     await tester.pumpWidget(const SberSmileApp());
-    appRouter.go(Routes.account);
+    appRouter.go(Routes.home);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Аккаунт'));
     await tester.pumpAndSettle();
     expect(find.text('Личный кабинет'), findsOneWidget);
     expect(find.text('4 место в рейтинге'), findsOneWidget);
+    expect(find.text('Главная'), findsOneWidget);
     await tester.tap(find.byTooltip('Настройки аккаунта'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Видимость профиля').hitTestable().last);
@@ -79,6 +83,15 @@ void main() {
     final rank = find.text('3 место в рейтинге');
     await tester.ensureVisible(rank);
     expect(rank, findsOneWidget);
+    await tester.tap(find.byTooltip('Назад'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Аккаунт'), findsOneWidget);
+    expect(
+      tester.widget<HomeLevelCard>(find.byType(HomeLevelCard)).profile.xp,
+      500,
+    );
     expect(tester.takeException(), isNull);
   });
 }

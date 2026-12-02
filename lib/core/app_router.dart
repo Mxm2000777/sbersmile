@@ -31,10 +31,6 @@ final appRouter = GoRouter(
       builder: (context, state) => const StoresMapPage(),
     ),
     GoRoute(
-      path: Routes.account,
-      builder: (context, state) => const AccountPage(),
-    ),
-    GoRoute(
       path: Routes.accountEdit,
       builder: (context, state) => const AccountFormPage(),
     ),
@@ -96,12 +92,20 @@ final appRouter = GoRouter(
       },
     ),
     ShellRoute(
-      builder: (context, state, child) => AppShell(child: child),
+      // The account page shows the tab bar only after sign-in.
+      builder: (context, state, child) => AppShell(
+        showNavigation: state.topRoute?.path != Routes.account,
+        child: child,
+      ),
       routes: [
         GoRoute(
           path: Routes.home,
           pageBuilder: (context, state) =>
               const NoTransitionPage(child: HomePage()),
+        ),
+        GoRoute(
+          path: Routes.account,
+          builder: (context, state) => const AccountPage(),
         ),
         GoRoute(
           path: Routes.smilePayment,
