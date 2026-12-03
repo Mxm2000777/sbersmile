@@ -1,8 +1,8 @@
 FROM debian:bookworm-slim AS admin
-ARG FLUTTER_REVISION=ae9b586f34a8443573f82ef57c3bf914a908cbf7
+ARG FLUTTER_VERSION=3.50.1
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils && rm -rf /var/lib/apt/lists/*
-RUN git init /opt/flutter && git -C /opt/flutter remote add origin https://github.com/flutter/flutter.git && \
-    git -C /opt/flutter fetch --depth 1 origin "$FLUTTER_REVISION" && git -C /opt/flutter checkout FETCH_HEAD
+RUN git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git /opt/flutter && \
+    test "$(git -C /opt/flutter describe --tags --exact-match HEAD)" = "$FLUTTER_VERSION"
 ENV PATH="/opt/flutter/bin:$PATH"
 WORKDIR /src
 COPY pubspec.yaml pubspec.lock ./
