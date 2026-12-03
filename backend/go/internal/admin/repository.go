@@ -200,14 +200,32 @@ type CityRating struct {
 func (r *Repository) RatingsByCity() ([]CityRating, error) {
 	out := make([]CityRating, 0)
 	err := r.db.Model(&models.User{}).
-		Select(`COALESCE(NULLIF(city, ''), '—') AS city,
+		Select(`COALESCE(NULLIF(BTRIM(city), ''), '—') AS city,
 			COUNT(*) AS users,
 			COALESCE(AVG(level), 0) AS avg_level,
 			COALESCE(AVG(xp), 0) AS avg_xp,
 			COALESCE(MAX(max_streak), 0) AS max_streak,
 			COALESCE(SUM(xp), 0) AS total_xp`).
-		Group("COALESCE(NULLIF(city, ''), '—')").
-		Order("total_xp DESC").
+		Group("COALESCE(NULLIF(BTRIM(city), ''), '—')").
+		Order("total_xp DESC, city ASC").
+		Scan(&out).Error
+	return out, err
+}
+
+type CityLeader struct {
+	Username  string `json:"username"`
+	XP        int64  `json:"xp"`
+	Level     int    `json:"level"`
+	MaxStreak int    `json:"max_streak"`
+}
+
+func (r *Repository) CityLeaders(city string) ([]CityLeader, error) {
+	out := make([]CityLeader, 0)
+	err := r.db.Model(&models.User{}).
+		Select("username", "xp", "level", "max_streak").
+		Where("COALESCE(NULLIF(BTRIM(city), ''), '—') = ?", city).
+		Order("xp DESC, max_streak DESC, id ASC").
+		Limit(50).
 		Scan(&out).Error
 	return out, err
 }

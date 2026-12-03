@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
@@ -13,6 +15,8 @@ class AccountDashboard extends StatelessWidget {
     super.key,
     required this.account,
     required this.overview,
+    required this.photo,
+    required this.onPhoto,
     required this.onLevel,
     required this.onStreak,
     required this.onAchievements,
@@ -24,6 +28,8 @@ class AccountDashboard extends StatelessWidget {
 
   final AccountData account;
   final AccountOverview overview;
+  final Uint8List? photo;
+  final VoidCallback? onPhoto;
   final VoidCallback onLevel;
   final VoidCallback onStreak;
   final VoidCallback onAchievements;
@@ -41,7 +47,30 @@ class AccountDashboard extends StatelessWidget {
         UdsBalanceCard(api: api, profile: true),
       Row(
         children: [
-          ProfileAvatar(account.name, size: 64),
+          Tooltip(
+            message: 'Изменить фото',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: onPhoto,
+              child: Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  ProfileAvatar(account.name, size: 64, photo: photo),
+                  const ExcludeSemantics(
+                    child: CircleAvatar(
+                      radius: 11,
+                      backgroundColor: Colors.white,
+                      child: Icon(
+                        Icons.photo_camera_outlined,
+                        size: 14,
+                        color: HomeColors.sberGreen,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

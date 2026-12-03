@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +9,9 @@ import '../core/app_router.dart';
 import '../core/app_theme.dart';
 import '../core/game_notifications.dart';
 import '../core/game_service.dart';
+import '../core/http_game_service.dart';
 import '../core/models.dart';
+import '../core/profile_avatars.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_connect_card.dart';
 import '../widgets/home_level_card.dart';
@@ -63,11 +66,16 @@ class _HomePageState extends State<HomePage> {
         svc.getChallenges(),
         svc.getRewards(),
       ]);
+      final profile = results[0] as UserProfile;
+      final photo = svc is HttpGameService
+          ? profile.avatar
+          : await ProfileAvatars.read(ProfileAvatars.keyFor(profile.id));
 
       if (!mounted) return;
       setState(() {
         _data = _HomeData(
-          profile: results[0] as UserProfile,
+          profile: profile,
+          photo: photo,
           streak: results[1] as StreakData,
           achievements: results[2] as List<Achievement>,
           challenges: results[3] as List<Challenge>,
@@ -198,13 +206,22 @@ class _HomePageState extends State<HomePage> {
           children: [
             HomeHeader(
               name: d.profile.name,
+              photo: d.photo,
               onAccountTap: () async {
                 await context.push(Routes.account);
                 if (mounted) await _load();
               },
-              hasUnreadNotifications: true,
               onNotificationTap: _notifications,
             ),
+            if (GameService.instance is HttpGameService)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => context.push(Routes.assistant),
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                  label: const Text('GigaChat'),
+                ),
+              ),
             const SizedBox(height: 30),
             Center(child: cat),
             const SizedBox(height: 14),
@@ -341,6 +358,7 @@ class _HomePageState extends State<HomePage> {
 
 class _HomeData {
   final UserProfile profile;
+  final Uint8List? photo;
   final StreakData streak;
   final List<Achievement> achievements;
   final List<Challenge> challenges;
@@ -348,6 +366,7 @@ class _HomeData {
 
   const _HomeData({
     required this.profile,
+    required this.photo,
     required this.streak,
     required this.achievements,
     required this.challenges,

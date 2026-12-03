@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"math"
 	"time"
 
@@ -16,6 +15,11 @@ import (
 )
 
 var ErrNotFound = errors.New("user not found")
+var ErrReferralCodeNotFound = errors.New("referral code not found")
+
+func DemoCities() []string {
+	return []string{"Якутск", "Владивосток", "Екатеринбург", "Иркутск", "Казань", "Москва", "Новосибирск", "Санкт-Петербург", "Хабаровск"}
+}
 
 type Repository struct{ db *gorm.DB }
 
@@ -77,7 +81,7 @@ func (r *Repository) Create(in CreateInput) (*models.User, error) {
 			return nil, res.Error
 		}
 		if res.RowsAffected == 0 {
-			return nil, fmt.Errorf("referral code %q not found", in.RefCode)
+			return nil, ErrReferralCodeNotFound
 		}
 		u.ReferredByID = &ref.ID
 	}

@@ -1,5 +1,7 @@
 // Data models shared by the demo and HTTP services.
 
+import 'dart:typed_data';
+
 class AccountData {
   final String name;
   final String email;
@@ -60,6 +62,7 @@ class UserProfile {
   final int xpToNextLevel;
   final int totalPayments;
   final String avatarEmoji;
+  final Uint8List? avatar;
   final int pendingPaymentXp;
 
   const UserProfile({
@@ -70,6 +73,7 @@ class UserProfile {
     required this.xpToNextLevel,
     required this.totalPayments,
     required this.avatarEmoji,
+    this.avatar,
     this.pendingPaymentXp = 0,
   });
 
@@ -368,6 +372,7 @@ class LeaderboardEntry {
   final String levelTitle;
   final bool isCurrentUser;
   final int positionChange;
+  final Uint8List? avatar;
 
   const LeaderboardEntry({
     required this.rank,
@@ -376,5 +381,6 @@ class LeaderboardEntry {
     required this.levelTitle,
     this.isCurrentUser = false,
     this.positionChange = 0,
+    this.avatar,
   });
 }

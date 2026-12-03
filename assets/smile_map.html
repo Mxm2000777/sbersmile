@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
   <title>Оплата улыбкой в Якутске</title>
+  <style>__LEAFLET_CSS__</style>
   <style>
     html, body, #map { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     body { background: #f5f6f8; }
@@ -11,42 +13,81 @@
 </head>
 <body>
   <div id="map" role="application" aria-label="Карта демонстрационных точек в Якутске"></div>
+  <script>__LEAFLET_JS__</script>
+  <script>__PMTILES_JS__</script>
+  <script>__PROTOMAPS_JS__</script>
   <script>
     const config = __MAP_CONFIG__;
-    function notify(type, id) {
-      SmileMap.postMessage(JSON.stringify({ type, id }));
+    const archiveParts = [];
+    function appendArchive(chunk) {
+      archiveParts.push(Uint8Array.from(atob(chunk), character => character.charCodeAt(0)));
     }
-    function mapFailed() { notify('error'); }
-    function initMap() {
+    function notify(type, details = {}) {
+      SmileMap.postMessage(JSON.stringify({ type, ...details }));
+    }
+    function mapFailed(reason) { notify('error', { reason }); }
+    async function initMap() {
       try {
-        const map = new mapgl.Map('map', {
-          key: config.key,
-          center: [129.7322, 62.0272], // Якутск: долгота, широта.
-          zoom: 12,
-          lang: 'ru',
-          enableTrackResize: true,
+        const file = new File(archiveParts.splice(0), 'yakutsk.pmtiles');
+        const archive = new pmtiles.PMTiles(new pmtiles.FileSource(file));
+        const header = await archive.getHeader();
+        const bounds = [[header.minLat, header.minLon], [header.maxLat, header.maxLon]];
+        const element = document.getElementById('map');
+        // A newly attached WebView can report a zero-sized viewport.
+        while (element.clientWidth <= 80 || element.clientHeight <= 80) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        const map = L.map(element, {
+          minZoom: 11,
+          maxZoom: header.maxZoom + 2,
+          maxBounds: bounds,
+          maxBoundsViscosity: 1,
         });
-        map.on('idle', () => notify('ready'));
-        map.on('styleloaderror', mapFailed);
-        map.on('error', mapFailed);
-        const icon = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 40 48">' +
+        map.attributionControl.setPrefix(false);
+        if (config.stores.length) {
+          map.fitBounds(config.stores.map(store => [store.latitude, store.longitude]), {
+            padding: [40, 40],
+            maxZoom: 14,
+          });
+        } else {
+          map.setView([62.0272, 129.7322], 12);
+        }
+        const icon = L.divIcon({
+          className: 'store-marker',
+          iconSize: [32, 38],
+          iconAnchor: [16, 38],
+          html: '<svg aria-hidden="true" width="32" height="38" viewBox="0 0 40 48">' +
           '<path fill="#21a038" stroke="white" stroke-width="2" d="M20 47C16 40 1 29 1 20a19 19 0 1 1 38 0c0 9-15 20-19 27Z"/>' +
           '<circle cx="14" cy="17" r="2" fill="white"/><circle cx="26" cy="17" r="2" fill="white"/>' +
           '<path d="M12 24q8 10 16 0" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>'
-        );
-        config.stores.forEach(store => {
-          const marker = new mapgl.Marker(map, {
-            coordinates: [store.longitude, store.latitude],
-            icon,
-            size: [40, 48],
-            anchor: [20, 48],
-          });
-          marker.on('click', () => notify('select', store.id));
         });
-      } catch (_) { mapFailed(); }
+        config.stores.forEach(store => {
+          const marker = L.marker([store.latitude, store.longitude], {
+            icon, title: store.name,
+          }).addTo(map);
+          marker.getElement().setAttribute('aria-label', store.name);
+          marker.on('click', () => notify('select', { id: store.id }));
+        });
+        const tiles = protomapsL.leafletLayer({
+          url: archive,
+          bounds,
+          noWrap: true,
+          maxDataZoom: header.maxZoom,
+          flavor: 'light',
+          lang: 'ru',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Protomaps',
+        });
+        let tileLoaded = false;
+        tiles.once('tileload', () => {
+          tileLoaded = true;
+          notify('ready');
+        });
+        tiles.once('load', () => {
+          if (!tileLoaded) mapFailed('tiles');
+        });
+        tiles.addTo(map);
+      } catch (_) { mapFailed('initialization'); }
     }
   </script>
-  <script src="https://mapgl.2gis.com/api/js/v1?callback=initMap" async defer onerror="mapFailed()"></script>
 </body>
 </html>

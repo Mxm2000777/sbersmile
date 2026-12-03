@@ -1,13 +1,76 @@
+import 'dart:io';
 import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hti8/core/app_router.dart';
 import 'package:hti8/core/game_service.dart';
 import 'package:hti8/core/mock_game_service.dart';
+import 'package:hti8/core/profile_avatars.dart';
 import 'package:hti8/main.dart';
 import 'package:hti8/widgets/home_level_card.dart';
+import 'package:hti8/widgets/profile_widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('A saved avatar appears on home and profile and can be removed', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = MockGameService(withDemoAccount: true);
+    final original = GameService.instance;
+    GameService.instance = service;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      GameService.instance = original;
+      tester.view.reset();
+    });
+    final profileId = (await tester.runAsync(service.getProfile))!.id;
+    final key = ProfileAvatars.keyFor(profileId);
+    await tester.runAsync(() async {
+      final thumbnail = await ProfileAvatars.thumbnail(
+        await File('assets/achievements_empty.png').readAsBytes(),
+      );
+      await ProfileAvatars.save(key, thumbnail);
+      expect(await ProfileAvatars.read(key), thumbnail);
+      expect(await ProfileAvatars.read(ProfileAvatars.keyFor('other')), isNull);
+    });
+
+    await tester.pumpWidget(const SberSmileApp());
+    appRouter.go(Routes.home);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ProfileAvatar>(find.byType(ProfileAvatar)).photo,
+      isNotNull,
+    );
+
+    await tester.tap(find.byTooltip('Аккаунт'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ProfileAvatar>(find.byType(ProfileAvatar)).photo,
+      isNotNull,
+    );
+    await tester.tap(find.byTooltip('Изменить фото'));
+    await tester.pumpAndSettle();
+    expect(find.text('Выбрать фото'), findsOneWidget);
+    await tester.tap(find.text('Удалить фото'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ProfileAvatar>(find.byType(ProfileAvatar)).photo,
+      isNull,
+    );
+    expect(await ProfileAvatars.read(key), isNull);
+
+    await tester.tap(find.byTooltip('Назад'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ProfileAvatar>(find.byType(ProfileAvatar)).photo,
+      isNull,
+    );
+  });
+
   test(
     'Demo payment updates the profile, history and leaderboard only once',
     () async {

@@ -93,7 +93,7 @@ class _SplashPageState extends State<SplashPage>
                 Opacity(
                   opacity: _logoOpacity.value,
                   child: const Text(
-                    'СберУлыбка',
+                    'Сберсмайл',
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 32,

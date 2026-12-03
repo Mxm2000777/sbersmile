@@ -20,7 +20,7 @@ self.addEventListener('push', (event) => {
     ? destinations[message.type]
     : '/home';
   event.waitUntil(self.registration.showNotification(
-    typeof message?.title === 'string' ? message.title : 'СберУлыбка',
+    typeof message?.title === 'string' ? message.title : 'Сберсмайл',
     {
       body: typeof message?.body === 'string' ? message.body : 'У вас новое уведомление',
       icon: new URL('icons/Icon-192.png', appUrl).href,

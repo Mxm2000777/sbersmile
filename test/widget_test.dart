@@ -9,11 +9,13 @@ import 'package:hti8/pages/account_page.dart';
 import 'package:hti8/pages/home_page.dart';
 import 'package:hti8/pages/splash_page.dart';
 import 'package:hti8/widgets/home_header.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('Home opens account creation, validation and editing', (
     WidgetTester tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     final originalService = GameService.instance;
     final service = _AccountService();
     GameService.instance = service;
@@ -34,7 +36,7 @@ void main() {
     expect(find.text('Не удалось загрузить аккаунт'), findsOneWidget);
     await tester.tap(find.text('Повторить'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Войти\nпо логину'));
+    await tester.tap(find.text('Создать демо-профиль'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Создать аккаунт'));
     await tester.pumpAndSettle();

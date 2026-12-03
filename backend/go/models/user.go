@@ -11,7 +11,8 @@ type User struct {
 	Email                string `gorm:"size:254"`
 	NotificationsEnabled bool   `gorm:"default:true"`
 	ProfileVisible       bool   `gorm:"default:true"`
-	City                 string `gorm:"size:100;index"` // ← НОВОЕ
+	City                 string `gorm:"size:100;index"`
+	Avatar               []byte `json:"-"`
 
 	XP    int64 `gorm:"default:0;index"`
 	Level int   `gorm:"default:1;index"`

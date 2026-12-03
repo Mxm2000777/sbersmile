@@ -34,19 +34,21 @@ func New(db *gorm.DB, challenges *challenge.Service, achievements *achievement.S
 }
 
 func (h *Handler) Register(r fiber.Router, partner *uds.Client, metrics fiber.Handler) {
-	admin := r.Group("/admin", session.RequireAdmin)
-	admin.Get("/users", h.adminUsers)
-	admin.Get("/metrics/:user_id?", metrics)
-	admin.Post("/challenges", h.publishChallenge)
+	chat, err := gigaChatFromEnv()
+	if err != nil {
+		log.Printf("GigaChat disabled: %v", err)
+	}
+	registerAssistant(r, chat)
+
+	admin := r.Group("/admin")
+	admin.Get("/users", session.RequireAdmin, h.adminUsers)
+	admin.Get("/metrics/:user_id?", session.RequireAdmin, metrics)
+	admin.Post("/challenges", session.RequireAdmin, h.publishChallenge)
 	demoUDS := os.Getenv("UDS_DEMO_GIFTS") == "true"
-	admin.Post("/test-payments", func(c fiber.Ctx) error { return h.testPayment(c, partner, demoUDS) })
-	player := r.Group("", func(c fiber.Ctx) error {
-		if session.Current(c).UserID == 0 {
-			return fiber.NewError(fiber.StatusForbidden, "player session required")
-		}
-		return c.Next()
-	})
-	player.Get("/profile", h.profile)
+	admin.Post("/test-payments", session.RequireAdmin, func(c fiber.Ctx) error { return h.testPayment(c, partner, demoUDS) })
+	admin.Post("/confirmed-smile-payments", session.RequireAdmin, h.confirmedSmilePayment(partner))
+
+	r.Get("/profile", requirePlayer, h.profile)
 	lookup := func(c fiber.Ctx) error {
 		if partner == nil {
 			return fiber.ErrServiceUnavailable
@@ -90,9 +92,9 @@ func (h *Handler) Register(r fiber.Router, partner *uds.Client, metrics fiber.Ha
 		}
 		return c.JSON(fiber.Map{"company": settings.Name, "points": customer.Participant.Points.String()})
 	}
-	player.Post("/uds/balance", lookup)
-	player.Put("/uds/link", lookup)
-	player.Get("/uds/link", func(c fiber.Ctx) error {
+	r.Post("/uds/balance", requirePlayer, lookup)
+	r.Put("/uds/link", requirePlayer, lookup)
+	r.Get("/uds/link", requirePlayer, func(c fiber.Ctx) error {
 		if partner == nil {
 			return fiber.ErrServiceUnavailable
 		}
@@ -100,20 +102,28 @@ func (h *Handler) Register(r fiber.Router, partner *uds.Client, metrics fiber.Ha
 		err := h.db.Model(&models.UdsLink{}).Where("user_id = ? AND company = ?", session.Current(c).UserID, partner.CompanyID()).Count(&count).Error
 		return respond(c, fiber.Map{"linked": count > 0}, err)
 	})
-	admin.Post("/confirmed-smile-payments", h.confirmedSmilePayment(partner))
-	player.Get("/streak", h.streak)
-	player.Get("/account", h.account)
-	player.Put("/account", h.updateAccount)
-	player.Patch("/account/preferences", h.preferences)
-	player.Get("/account/overview", h.overview)
-	player.Get("/achievements", h.listAchievements)
-	player.Post("/achievements/:id/claim", h.markAchievementSeen)
-	player.Get("/challenges", h.listChallenges)
-	player.Post("/challenges/:id/join", h.joinChallenge)
-	player.Get("/rewards", h.rewards)
-	player.Get("/rewards/:id", h.getReward)
-	player.Post("/rewards/:id/claim", h.claimReward)
-	player.Get("/leaderboard", h.leaderboard)
+	r.Get("/streak", requirePlayer, h.streak)
+	r.Get("/account", requirePlayer, h.account)
+	r.Put("/account", requirePlayer, h.updateAccount)
+	r.Put("/account/avatar", requirePlayer, h.setAvatar)
+	r.Delete("/account/avatar", requirePlayer, h.deleteAvatar)
+	r.Patch("/account/preferences", requirePlayer, h.preferences)
+	r.Get("/account/overview", requirePlayer, h.overview)
+	r.Get("/achievements", requirePlayer, h.listAchievements)
+	r.Post("/achievements/:id/claim", requirePlayer, h.markAchievementSeen)
+	r.Get("/challenges", requirePlayer, h.listChallenges)
+	r.Post("/challenges/:id/join", requirePlayer, h.joinChallenge)
+	r.Get("/rewards", requirePlayer, h.rewards)
+	r.Get("/rewards/:id", requirePlayer, h.getReward)
+	r.Post("/rewards/:id/claim", requirePlayer, h.claimReward)
+	r.Get("/leaderboard", requirePlayer, h.leaderboard)
+}
+
+func requirePlayer(c fiber.Ctx) error {
+	if session.Current(c).UserID == 0 {
+		return fiber.NewError(fiber.StatusForbidden, "player session required")
+	}
+	return c.Next()
 }
 
 func (h *Handler) user(id uint) (models.User, error) {
@@ -149,6 +159,7 @@ func (h *Handler) profileData(player models.User) (fiber.Map, error) {
 		"id": idString(player.ID), "name": player.Username, "level": player.Level,
 		"xp": player.XP, "xp_to_next_level": int64(player.Level) * int64(player.Level) * 100,
 		"total_payments": count, "pending_payment_xp": 0,
+		"avatar": player.Avatar,
 	}, err
 }
 
@@ -484,10 +495,11 @@ func (h *Handler) leaderboard(c fiber.Ctx) error {
 	levels := []string{"Новичок", "Любитель", "Исследователь", "Знаток", "Мастер улыбок"}
 	entry := func(u models.User, rank int) fiber.Map {
 		return fiber.Map{"rank": rank, "name": u.Username, "score": u.XP,
-			"level_title": levels[max(0, min(u.Level-1, len(levels)-1))], "is_current_user": u.ID == player.ID}
+			"level_title": levels[max(0, min(u.Level-1, len(levels)-1))], "is_current_user": u.ID == player.ID,
+			"avatar": u.Avatar}
 	}
 	var top []models.User
-	if err := h.db.Where("profile_visible = ?", true).Order("xp DESC, id ASC").Limit(20).Find(&top).Error; err != nil {
+	if err := h.db.Select("id", "username", "xp", "level", "avatar").Where("profile_visible = ?", true).Order("xp DESC, id ASC").Limit(20).Find(&top).Error; err != nil {
 		return err
 	}
 	items := make([]fiber.Map, 0, len(top))

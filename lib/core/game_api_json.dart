@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'models.dart';
 
 typedef _Json = Map<String, Object?>;
@@ -29,6 +32,7 @@ abstract final class GameApiJson {
       xpToNextLevel: data.integer('xp_to_next_level'),
       totalPayments: data.integer('total_payments'),
       avatarEmoji: data.optionalString('avatar_emoji') ?? '',
+      avatar: avatar(data['avatar']),
       pendingPaymentXp: data.integer('pending_payment_xp', fallback: 0),
     );
   }
@@ -195,10 +199,20 @@ abstract final class GameApiJson {
       levelTitle: data.string('level_title'),
       isCurrentUser: data.boolean('is_current_user', fallback: false),
       positionChange: data.integer('position_change', fallback: 0),
+      avatar: avatar(data['avatar']),
     );
   }
 
   static String promocode(Object? json) => (json as _Json).string('promocode');
+
+  static Uint8List? avatar(Object? value) {
+    if (value is! String || value.isEmpty) return null;
+    try {
+      return base64Decode(value);
+    } on FormatException {
+      return null;
+    }
+  }
 }
 
 extension on _Json {

@@ -27,6 +27,54 @@ paths:
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
+  /assistant:
+    get:
+      operationId: getAssistantAvailability
+      responses:
+        '200':
+          description: Player chat availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: {type: boolean}
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: askAssistant
+      description: Chat history with alternating user and assistant messages, beginning and ending with a user message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role: {type: string, enum: [user, assistant]}
+                      content: {type: string, minLength: 1, maxLength: 700}
+      responses:
+        '200':
+          description: GigaChat reply
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reply]
+                properties:
+                  reply: {type: string}
+        default:
+          $ref: '#/components/responses/Error'
   /profile:
     get:
       operationId: getProfile
@@ -64,6 +112,38 @@ paths:
           content:
             application/json:
               schema: {"$ref":"#/components/schemas/Account"}
+        default:
+          $ref: '#/components/responses/Error'
+  /account/avatar:
+    put:
+      operationId: setAvatar
+      description: Upload a square PNG up to 160 by 160 pixels and 11 KiB for the signed-in player.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar: {type: string, format: byte}
+      responses:
+        '200':
+          description: Saved avatar
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [avatar]
+                properties:
+                  avatar: {type: string, format: byte}
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteAvatar
+      responses:
+        '204':
+          description: Avatar removed
         default:
           $ref: '#/components/responses/Error'
   /account/overview:
@@ -295,6 +375,7 @@ components:
         xp_to_next_level: {"type":"integer","minimum":0}
         total_payments: {"type":"integer","minimum":0}
         avatar_emoji: {"type":"string"}
+        avatar: {"type":"string","format":"byte","nullable":true}
         pending_payment_xp: {"type":"integer","minimum":0}
     AccountInput:
       type: object
@@ -450,6 +531,7 @@ components:
         level_title: {"type":"string"}
         is_current_user: {"type":"boolean","default":false}
         position_change: {"type":"integer","default":0}
+        avatar: {"type":"string","format":"byte","nullable":true}
     Error:
       type: object
       required: ["code"]

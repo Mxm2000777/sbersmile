@@ -1,11 +1,17 @@
 package admin
 
 import (
+	"errors"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
 
+	"sbersmile/internal/session"
+	"sbersmile/internal/user"
 	"sbersmile/models"
 )
 
@@ -26,6 +32,17 @@ func (h *Handler) RegisterRoutes(r fiber.Router) {
 
 	r.Get("/teams", h.ListTeams)
 	r.Get("/ratings/cities", h.RatingsByCity)
+}
+
+func (h *Handler) RegisterManagementRoutes(r fiber.Router, createDemoUser fiber.Handler) {
+	r.Get("/config", session.RequireAdmin, func(c fiber.Ctx) error {
+		return c.JSON(fiber.Map{"cities": user.DemoCities()})
+	})
+	r.Post("/users", session.RequireAdmin, createDemoUser)
+	r.Post("/achievements", session.RequireAdmin, h.CreateAchievement)
+	r.Get("/teams", session.RequireAdmin, h.ListTeams)
+	r.Get("/ratings/cities", session.RequireAdmin, h.RatingsByCity)
+	r.Get("/ratings/city-users", session.RequireAdmin, h.CityLeaders)
 }
 
 func (h *Handler) Metrics(c fiber.Ctx) error {
@@ -66,8 +83,14 @@ func (h *Handler) CreateAchievement(c fiber.Ctx) error {
 	if err := c.Bind().Body(&req); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
-	if req.Code == "" || req.Category == "" || req.Name == "" {
-		return fiber.NewError(fiber.StatusBadRequest, "code, category, name required")
+	req.Code = strings.TrimSpace(req.Code)
+	req.Category = strings.TrimSpace(req.Category)
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Code == "" || len(req.Code) > 64 || req.Category == "" || len(req.Category) > 50 ||
+		req.Name == "" || utf8.RuneCountInString(req.Name) > 200 ||
+		utf8.RuneCountInString(req.Description) > 1000 || req.TargetCount > 10000 ||
+		req.XPReward < 0 || req.XPReward > 1000 {
+		return fiber.ErrBadRequest
 	}
 	if req.TargetCount <= 0 {
 		req.TargetCount = 1
@@ -81,7 +104,10 @@ func (h *Handler) CreateAchievement(c fiber.Ctx) error {
 		XPReward:    req.XPReward,
 	}
 	if err := h.svc.CreateAchievement(a); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return fiber.ErrConflict
+		}
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(a)
 }
@@ -156,6 +182,18 @@ func (h *Handler) RatingsByCity(c fiber.Ctx) error {
 	list, err := h.svc.RatingsByCity()
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+	}
+	return c.JSON(list)
+}
+
+func (h *Handler) CityLeaders(c fiber.Ctx) error {
+	city := strings.TrimSpace(c.Query("city"))
+	if city == "" || utf8.RuneCountInString(city) > 100 {
+		return fiber.ErrBadRequest
+	}
+	list, err := h.svc.CityLeaders(city)
+	if err != nil {
+		return err
 	}
 	return c.JSON(list)
 }

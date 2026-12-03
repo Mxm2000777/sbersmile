@@ -8,9 +8,31 @@ import 'package:hti8/main.dart';
 import 'package:hti8/pages/smile_payment_page.dart';
 import 'package:hti8/pages/stores_map_page.dart';
 import 'package:hti8/widgets/sber_cat.dart';
+import 'package:hti8/widgets/smile_store_map.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('A WebView failure keeps demo points selectable', (tester) async {
+    SmileStore? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SmileStoreMap(
+            stores: smileStores,
+            onSelected: (store) => selected = store,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Повторить загрузку карты'), findsOneWidget);
+    await tester.tap(find.text(smileStores.first.name));
+    expect(selected, same(smileStores.first));
+  });
+
   testWidgets('New home opens the smile payment guide and the stores map', (
     tester,
   ) async {

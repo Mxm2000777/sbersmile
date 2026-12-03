@@ -41,7 +41,7 @@ class _GoSignInPageState extends State<GoSignInPage> {
     setState(() {
       _api = null;
       _register = false;
-      _showForm = false;
+      _showForm = message != null;
       _message = message;
     });
   }
@@ -78,7 +78,11 @@ class _GoSignInPageState extends State<GoSignInPage> {
     final name = _register ? _name.text.trim() : null;
     final password = _password.text;
     final message =
-        AccountData.validateEmail(email) ??
+        (_register
+            ? AccountData.validateEmail(email)
+            : email.isEmpty
+            ? 'Введите логин или почту.'
+            : null) ??
         (name == null ? null : AccountData.validateName(name)) ??
         (password.length < 8
             ? 'В пароле должно быть не меньше 8 символов.'
@@ -103,7 +107,9 @@ class _GoSignInPageState extends State<GoSignInPage> {
       );
       if (!mounted) return;
       if (role != 'user') {
-        _message = 'Для этой учётной записи откройте админку.';
+        setState(() {
+          _message = 'Для этой учётной записи откройте админку.';
+        });
         return;
       }
       late final HttpGameService api;
@@ -132,6 +138,10 @@ class _GoSignInPageState extends State<GoSignInPage> {
         (_, final status?) => 'Запрос не выполнен (HTTP $status).',
         _ => 'Запрос не выполнен. Попробуйте ещё раз.',
       };
+    } on FormatException catch (error) {
+      _message = goApiBaseUrl.isEmpty
+          ? error.message
+          : 'Проверьте адрес Go API.';
     } on StateError {
       _message =
           'Для подключения к Go нужен HTTPS или локальный адрес эмулятора.';
@@ -160,7 +170,7 @@ class _GoSignInPageState extends State<GoSignInPage> {
   Widget build(BuildContext context) => _api != null
       ? widget.app
       : MaterialApp(
-          title: 'СберУлыбка',
+          title: 'Сберсмайл',
           theme: AppTheme.light,
           debugShowCheckedModeBanner: false,
           home: !_showForm
@@ -180,7 +190,7 @@ class _GoSignInPageState extends State<GoSignInPage> {
                   },
                   child: Scaffold(
                     appBar: AppBar(
-                      title: const Text('СберУлыбка'),
+                      title: const Text('Сберсмайл'),
                       leading: IconButton(
                         tooltip: 'Назад',
                         onPressed: _busy ? null : _backToOptions,
@@ -206,9 +216,13 @@ class _GoSignInPageState extends State<GoSignInPage> {
                               TextField(
                                 controller: _email,
                                 enabled: !_busy,
-                                keyboardType: TextInputType.emailAddress,
-                                decoration: const InputDecoration(
-                                  labelText: 'Почта',
+                                keyboardType: _register
+                                    ? TextInputType.emailAddress
+                                    : TextInputType.text,
+                                decoration: InputDecoration(
+                                  labelText: _register
+                                      ? 'Почта'
+                                      : 'Логин или почта',
                                 ),
                               ),
                               TextField(

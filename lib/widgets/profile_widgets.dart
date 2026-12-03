@@ -1,43 +1,68 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
 
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar(this.name, {super.key, this.size = 36});
+  const ProfileAvatar(
+    this.name, {
+    super.key,
+    this.size = 36,
+    this.photo,
+    this.gradient,
+  });
 
   final String name;
   final double size;
+  final Uint8List? photo;
+  final Gradient? gradient;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size == 64 ? 22 : size / 2),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF129426), Color(0xFF47E4C0)],
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-        ),
-      ),
-      child: name.trim().isEmpty
-          ? Icon(
-              Icons.person_outline_rounded,
+  Widget build(BuildContext context) {
+    final fallback = name.trim().isEmpty
+        ? Icon(
+            Icons.person_outline_rounded,
+            color: Colors.white,
+            size: size / 2,
+          )
+        : Text(
+            name.trim().characters.first.toUpperCase(),
+            style: TextStyle(
               color: Colors.white,
-              size: size / 2,
-            )
-          : Text(
-              name.trim().characters.first.toUpperCase(),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: size == 64 ? 18 : 14,
-                fontWeight: FontWeight.w700,
-              ),
+              fontSize: size >= 48 ? 18 : 14,
+              fontWeight: FontWeight.w700,
             ),
-    ),
-  );
+          );
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size == 64 ? 22 : size / 2),
+          gradient:
+              gradient ??
+              const LinearGradient(
+                colors: [Color(0xFF129426), Color(0xFF47E4C0)],
+                begin: Alignment.bottomLeft,
+                end: Alignment.topRight,
+              ),
+        ),
+        child: switch (photo) {
+          final image? => Image.memory(
+            image,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => fallback,
+          ),
+          null => fallback,
+        },
+      ),
+    );
+  }
 }
 
 class ProfilePanel extends StatelessWidget {

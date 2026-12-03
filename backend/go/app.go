@@ -107,7 +107,7 @@ func main() {
 	if len(cfg.CORSOrigins) != 0 {
 		app.Use(cors.New(cors.Config{
 			AllowOrigins: cfg.CORSOrigins,
-			AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "OPTIONS"},
+			AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 			AllowHeaders: []string{"Authorization", "Content-Type"},
 		}))
 	}
@@ -125,7 +125,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	gameapi.New(db, chSvc, achSvc, proc).Register(v1.Group("/game"), partner, adminH.Metrics)
+	game := v1.Group("/game")
+	gameapi.New(db, chSvc, achSvc, proc).Register(game, partner, adminH.Metrics)
+	adminH.RegisterManagementRoutes(game.Group("/admin"), auth.CreateDemoUser)
 	userH.RegisterRoutes(v1)
 	achH.RegisterRoutes(v1)
 	chH.RegisterRoutes(v1)

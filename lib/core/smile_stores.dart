@@ -141,8 +141,3 @@ class SmileStore {
     'longitude': longitude,
   };
 }
-
-const twoGisApiKey = String.fromEnvironment(
-  'TWOGIS_API_KEY',
-  defaultValue: 'b3be98bf-4702-435d-af6f-727ac25de945',
-);

@@ -1,30 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_router.dart';
 import 'core/app_theme.dart';
-import 'core/firebase_game.dart';
 import 'core/game_notifications.dart';
-import 'core/game_service.dart';
 import 'core/go_game.dart';
-import 'core/http_game_service.dart';
 import 'pages/go_sign_in_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   GameNotifications.install();
-  if (goApiBaseUrl.isNotEmpty) {
-    runApp(const GoSignInPage(app: SberSmileApp()));
-    return;
-  }
-  if (gameApiBaseUrl.isNotEmpty) {
-    final session = usesFirebaseGame ? FirebaseGuestSession() : null;
-    GameService.instance = HttpGameService(
-      baseUrl: Uri.parse(gameApiBaseUrl),
-      accessToken: session?.token,
-      timeout: Duration(seconds: usesDefaultAndroidFirebase ? 25 : 10),
-    );
-  }
-  runApp(const SberSmileApp());
+  const app = SberSmileApp();
+  runApp(
+    kReleaseMode || goApiBaseUrl.isNotEmpty
+        ? const GoSignInPage(app: app)
+        : app,
+  );
 }
 
 class SberSmileApp extends StatefulWidget {
@@ -57,7 +48,7 @@ class _SberSmileAppState extends State<SberSmileApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'СберУлыбка',
+      title: 'Сберсмайл',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       routerConfig: appRouter,

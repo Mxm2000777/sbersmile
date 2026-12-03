@@ -67,7 +67,7 @@ class _AchievementDetailPageState extends State<AchievementDetailPage> {
       await SharePlus.instance.share(
         ShareParams(
           text:
-              'СберУлыбка: «${a.title}». ${a.claimed ? "Достижение получено!" : "Прогресс: ${a.current} из ${a.target}."}',
+              'Сберсмайл: «${a.title}». ${a.claimed ? "Достижение получено!" : "Прогресс: ${a.current} из ${a.target}."}',
           sharePositionOrigin: box == null
               ? null
               : box.localToGlobal(Offset.zero) & box.size,

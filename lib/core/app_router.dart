@@ -5,6 +5,7 @@ import '../widgets/app_shell.dart';
 import '../pages/home_page.dart';
 import '../pages/account_page.dart';
 import '../pages/account_form_page.dart';
+import '../pages/assistant_page.dart';
 import '../pages/level_page.dart';
 import '../pages/level_up_page.dart';
 import '../pages/streak_page.dart';
@@ -25,6 +26,10 @@ final appRouter = GoRouter(
   debugLogDiagnostics: false,
   initialLocation: Routes.home,
   routes: [
+    GoRoute(
+      path: Routes.assistant,
+      builder: (context, state) => const AssistantPage(),
+    ),
     GoRoute(path: Routes.splash, redirect: (context, state) => Routes.home),
     GoRoute(
       path: Routes.storesMap,
@@ -160,6 +165,7 @@ abstract final class Routes {
   static const smilePayment = '/home/smile-payment';
   static const account = '/account';
   static const accountEdit = '/account/edit';
+  static const assistant = '/assistant';
   static const rating = '/rating';
   static const activity = '/activity';
   static const activityAchievements = '/activity/achievements';

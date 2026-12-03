@@ -55,3 +55,4 @@ func (s *Service) ListChallenges() ([]models.Challenge, error)     { return s.re
 func (s *Service) CreateChallenge(c *models.Challenge) error       { return s.repo.CreateChallenge(c) }
 func (s *Service) ListTeams() ([]TeamView, error)                  { return s.repo.ListTeams() }
 func (s *Service) RatingsByCity() ([]CityRating, error)            { return s.repo.RatingsByCity() }
+func (s *Service) CityLeaders(city string) ([]CityLeader, error)   { return s.repo.CityLeaders(city) }

@@ -3,6 +3,8 @@ package session
 import (
 	"errors"
 	"net/mail"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -121,6 +123,53 @@ func (h *Handler) register(c fiber.Ctx) error {
 		return err
 	}
 	return h.respond(c.Status(fiber.StatusCreated), strconv.FormatUint(uint64(account.ID), 10), "user")
+}
+
+var demoLoginPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._@+-]{0,63}$`)
+
+func (h *Handler) CreateDemoUser(c fiber.Ctx) error {
+	var input struct {
+		ExternalID string `json:"external_id"`
+		Username   string `json:"username"`
+		Password   string `json:"password"`
+		City       string `json:"city"`
+		RefCode    string `json:"ref_code"`
+	}
+	if err := c.Bind().Body(&input); err != nil {
+		return fiber.ErrBadRequest
+	}
+	login := strings.ToLower(strings.TrimSpace(input.ExternalID))
+	name := strings.TrimSpace(input.Username)
+	city := strings.TrimSpace(input.City)
+	ref := strings.TrimSpace(input.RefCode)
+	if !demoLoginPattern.MatchString(login) || login == h.adminLogin ||
+		utf8.RuneCountInString(name) < 2 || utf8.RuneCountInString(name) > 50 ||
+		len(input.Password) < 8 || len(input.Password) > 1024 ||
+		!slices.Contains(user.DemoCities(), city) || len(ref) > 16 {
+		return fiber.ErrBadRequest
+	}
+	email := ""
+	if ValidEmail(login) {
+		email = login
+	}
+	account, err := h.users.Create(user.CreateInput{
+		ExternalID: login, Email: email, Username: name, Password: input.Password,
+		City: city, RefCode: ref,
+	})
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return fiber.ErrConflict
+	case errors.Is(err, user.ErrReferralCodeNotFound):
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"error": "referral code not found", "code": "referral_code_not_found",
+		})
+	case err != nil:
+		return err
+	}
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"id":   strconv.FormatUint(uint64(account.ID), 10),
+		"name": account.Username, "city": account.City, "referral_code": account.ReferralCode,
+	})
 }
 
 func ValidEmail(value string) bool {

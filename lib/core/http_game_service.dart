@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -28,6 +29,18 @@ final class GameApiException implements Exception {
   String toString() =>
       'GameApiException(${failure.name}${statusCode == null ? '' : ', HTTP $statusCode'})';
 }
+
+typedef AdminMember = ({String name, String city, String? referralCode});
+typedef AdminTeam = ({AdminMember creator, List<AdminMember> members});
+typedef AdminCityRating = ({
+  String city,
+  int users,
+  num avgLevel,
+  num avgXp,
+  int maxStreak,
+  int totalXp,
+});
+typedef AdminCityLeader = ({String name, int xp, int level, int maxStreak});
 
 final class HttpGameService implements GameService {
   HttpGameService({
@@ -93,6 +106,97 @@ final class HttpGameService implements GameService {
   Future<void> publishDemoChallenge(Map<String, Object?> challenge) =>
       _request('POST', ['admin', 'challenges'], (_) {}, body: challenge);
 
+  Future<List<String>> getAdminCities() =>
+      _request('GET', ['admin', 'config'], (json) {
+        final data = json as Map<String, Object?>;
+        return List<String>.from(data['cities'] as List);
+      });
+
+  Future<bool> isAssistantEnabled() => _request(
+    'GET',
+    ['assistant'],
+    (json) => json is Map && json['enabled'] == true,
+    missingIsNull: true,
+  );
+
+  Future<String> askAssistant(List<Map<String, String>> messages) => _request(
+    'POST',
+    ['assistant'],
+    (json) {
+      final reply = (json as Map)['reply'] as String;
+      if (reply.isEmpty) throw const FormatException('Missing GigaChat reply');
+      return reply;
+    },
+    body: {'messages': messages},
+    timeout: const Duration(seconds: 21),
+  );
+
+  Future<({String id, String name, String? referralCode})> createDemoUser(
+    Map<String, String> user,
+  ) => _request('POST', ['admin', 'users'], (json) {
+    final data = json as Map<String, Object?>;
+    return (
+      id: data['id'] as String,
+      name: data['name'] as String,
+      referralCode: data['referral_code'] as String?,
+    );
+  }, body: user);
+
+  Future<void> createAdminAchievement(Map<String, Object?> achievement) =>
+      _request('POST', ['admin', 'achievements'], (_) {}, body: achievement);
+
+  static AdminMember _adminMember(Object? json) {
+    final data = json as Map<String, Object?>;
+    return (
+      name: data['Username'] as String,
+      city: data['City'] as String? ?? '',
+      referralCode: data['ReferralCode'] as String?,
+    );
+  }
+
+  Future<List<AdminTeam>> getAdminTeams() => _request(
+    'GET',
+    ['admin', 'teams'],
+    (json) => (json as List<Object?>).map((item) {
+      final data = item as Map<String, Object?>;
+      return (
+        creator: _adminMember(data['Creator']),
+        members: (data['Members'] as List<Object?>).map(_adminMember).toList(),
+      );
+    }).toList(),
+  );
+
+  Future<List<AdminCityRating>> getAdminCityRatings() => _request(
+    'GET',
+    ['admin', 'ratings', 'cities'],
+    (json) => (json as List<Object?>).map((item) {
+      final data = item as Map<String, Object?>;
+      return (
+        city: data['City'] as String,
+        users: data['Users'] as int,
+        avgLevel: data['AvgLevel'] as num,
+        avgXp: data['AvgXP'] as num,
+        maxStreak: data['MaxStreak'] as int,
+        totalXp: data['TotalXP'] as int,
+      );
+    }).toList(),
+  );
+
+  Future<List<AdminCityLeader>> getAdminCityLeaders(String city) => _request(
+    'GET',
+    ['admin', 'ratings', 'city-users'],
+    (json) => (json as List<Object?>).map((item) {
+      final data = item as Map<String, Object?>;
+      return (
+        name: data['username'] as String,
+        xp: data['xp'] as int,
+        level: data['level'] as int,
+        maxStreak: data['max_streak'] as int,
+      );
+    }).toList(),
+    query: {'city': city},
+  );
+
   Future<AdminMetrics> getAdminMetrics({String? userId}) =>
       _request('GET', ['admin', 'metrics', ?userId], (json) {
         final data = json as Map<String, Object?>;
@@ -146,11 +250,13 @@ final class HttpGameService implements GameService {
     String method,
     List<String> path,
     Map<String, Object?>? body,
+    Map<String, String>? query,
   ) async {
     final token = await _accessToken?.call();
     final request = http.Request(
       method,
       _baseUrl.replace(
+        queryParameters: query,
         pathSegments: [
           ..._baseUrl.pathSegments.where((segment) => segment.isNotEmpty),
           ...path,
@@ -173,12 +279,19 @@ final class HttpGameService implements GameService {
     List<String> path,
     T Function(Object?) decode, {
     Map<String, Object?>? body,
+    Map<String, String>? query,
     bool missingIsNull = false,
     bool emptyIsNull = false,
+    Duration? timeout,
   }) async {
     final http.Response response;
     try {
-      response = await _send(method, path, body).timeout(_timeout);
+      response = await _send(
+        method,
+        path,
+        body,
+        query,
+      ).timeout(timeout ?? _timeout);
     } on TimeoutException {
       throw const GameApiException(GameApiFailure.timeout);
     } on http.ClientException {
@@ -242,6 +355,15 @@ final class HttpGameService implements GameService {
   @override
   Future<AccountOverview> getAccountOverview() =>
       _request('GET', ['account', 'overview'], GameApiJson.overview);
+
+  Future<Uint8List?> saveAvatar(Uint8List? photo) => photo == null
+      ? _request('DELETE', ['account', 'avatar'], (_) => null)
+      : _request(
+          'PUT',
+          ['account', 'avatar'],
+          (json) => GameApiJson.avatar((json as Map)['avatar']),
+          body: {'avatar': base64Encode(photo)},
+        );
 
   @override
   Future<AccountData> saveAccount({

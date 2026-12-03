@@ -100,7 +100,7 @@ class _RatingPageState extends State<RatingPage> {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          ProfileAvatar(current.name),
+                          ProfileAvatar(current.name, photo: current.avatar),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -280,7 +280,7 @@ class _LeaderboardRow extends StatelessWidget {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
         const SizedBox(width: 14),
-        ProfileAvatar(entry.name),
+        ProfileAvatar(entry.name, photo: entry.avatar),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

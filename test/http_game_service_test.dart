@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hti8/core/http_game_service.dart';
@@ -7,6 +8,53 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test(
+    'Avatar upload and removal are authenticated and reflected in the rating',
+    () async {
+      final photo = Uint8List.fromList([1, 2, 3]);
+      String? avatar;
+      final service = HttpGameService(
+        baseUrl: Uri.parse('https://example.test/api/v1/game'),
+        accessToken: () => 'session-token',
+        client: MockClient((request) async {
+          expect(request.headers['Authorization'], 'Bearer session-token');
+          switch ((request.method, request.url.path)) {
+            case ('PUT', '/api/v1/game/account/avatar'):
+              avatar = base64Encode(photo);
+              expect(jsonDecode(request.body), {'avatar': avatar});
+              return http.Response(jsonEncode({'avatar': avatar}), 200);
+            case ('DELETE', '/api/v1/game/account/avatar'):
+              avatar = null;
+              return http.Response('', 204);
+            case ('GET', '/api/v1/game/leaderboard'):
+              return http.Response(
+                jsonEncode({
+                  'entries': [
+                    {
+                      'rank': 1,
+                      'name': 'Alice',
+                      'score': 450,
+                      'level_title': 'Explorer',
+                      'avatar': avatar,
+                    },
+                  ],
+                }),
+                200,
+              );
+            default:
+              throw StateError('Unexpected endpoint');
+          }
+        }),
+      );
+      addTearDown(service.close);
+
+      expect(await service.saveAvatar(photo), photo);
+      expect((await service.getLeaderboard()).entries.single.avatar, photo);
+      expect(await service.saveAvatar(null), isNull);
+      expect((await service.getLeaderboard()).entries.single.avatar, isNull);
+    },
+  );
+
   test('Web Push subscription uses authenticated game API', () async {
     final subscription = {
       'endpoint': 'https://push.example.test/device',
