@@ -3,6 +3,7 @@ package gameapi
 import (
 	"crypto/rand"
 	"errors"
+	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -32,9 +33,10 @@ func New(db *gorm.DB, challenges *challenge.Service, achievements *achievement.S
 	return &Handler{db: db, challenges: challenges, achievements: achievements, events: events}
 }
 
-func (h *Handler) Register(r fiber.Router, partner *uds.Client) {
+func (h *Handler) Register(r fiber.Router, partner *uds.Client, metrics fiber.Handler) {
 	admin := r.Group("/admin", session.RequireAdmin)
 	admin.Get("/users", h.adminUsers)
+	admin.Get("/metrics/:user_id?", metrics)
 	admin.Post("/challenges", h.publishChallenge)
 	demoUDS := os.Getenv("UDS_DEMO_GIFTS") == "true"
 	admin.Post("/test-payments", func(c fiber.Ctx) error { return h.testPayment(c, partner, demoUDS) })
@@ -156,6 +158,16 @@ func (h *Handler) profile(c fiber.Ctx) error {
 		return err
 	}
 	data, err := h.profileData(player)
+	if err == nil {
+		now := time.Now().UTC()
+		if activityErr := h.db.WithContext(c.Context()).Clauses(clause.OnConflict{DoNothing: true}).
+			Create(&models.ProcessedEvent{
+				UserID: player.ID, Category: gamification.CategoryAppActivity,
+				EventID: now.Format(time.DateOnly), CreatedAt: now,
+			}).Error; activityErr != nil {
+			log.Printf("record app activity: %T", activityErr)
+		}
+	}
 	return respond(c, data, err)
 }
 
@@ -545,10 +557,11 @@ func (h *Handler) publishChallenge(c fiber.Ctx) error {
 
 func (h *Handler) testPayment(c fiber.Ctx, partner *uds.Client, demoUDS bool) error {
 	var req struct {
-		User     string `json:"user_id"`
-		Event    string `json:"event_id"`
-		Amount   int64  `json:"amount_kopecks"`
-		SendGift bool   `json:"send_uds_gift"`
+		User         string `json:"user_id"`
+		Event        string `json:"event_id"`
+		Amount       int64  `json:"amount_kopecks"`
+		SendGift     bool   `json:"send_uds_gift"`
+		OtherPayment bool   `json:"other_payment"`
 	}
 	if err := c.Bind().Body(&req); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid payment")
@@ -560,10 +573,21 @@ func (h *Handler) testPayment(c fiber.Ctx, partner *uds.Client, demoUDS bool) er
 	if len(req.Event) < 8 || len(req.Event) > 128 || req.Amount <= 0 || req.Amount > 100000000 {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid payment")
 	}
+	if req.OtherPayment && req.SendGift {
+		return fiber.NewError(fiber.StatusBadRequest, "UDS gift requires a smile payment")
+	}
 	if _, err := h.user(id); err != nil {
 		return err
 	}
-	err = h.events.Handle(gamification.Event{UserID: id, Category: gamification.CategoryPayment, EventID: req.Event, AmountKopecks: req.Amount})
+	category := gamification.CategoryPayment
+	if req.OtherPayment {
+		category = gamification.CategoryOtherPayment
+		err = h.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&models.ProcessedEvent{
+			UserID: id, Category: category, EventID: req.Event, AmountKopecks: req.Amount,
+		}).Error
+	} else {
+		err = h.events.Handle(gamification.Event{UserID: id, Category: category, EventID: req.Event, AmountKopecks: req.Amount})
+	}
 	if errors.Is(err, gamification.ErrEventConflict) {
 		return fiber.NewError(fiber.StatusConflict, "event already recorded with different payment amount")
 	}
@@ -579,10 +603,13 @@ func (h *Handler) testPayment(c fiber.Ctx, partner *uds.Client, demoUDS bool) er
 		return err
 	}
 	var event models.ProcessedEvent
-	err = h.db.Where("event_id = ? AND category = ? AND user_id = ?", req.Event, gamification.CategoryPayment, id).
+	err = h.db.Where("event_id = ? AND category = ? AND user_id = ?", req.Event, category, id).
 		First(&event).Error
 	if err != nil {
 		return err
+	}
+	if event.AmountKopecks != req.Amount {
+		return fiber.NewError(fiber.StatusConflict, "event already recorded with different payment amount")
 	}
 	result := fiber.Map{"profile": data, "streak": streakData(after, time.Now()), "xp_gained": event.XPGained}
 	if req.SendGift {

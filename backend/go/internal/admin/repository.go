@@ -1,12 +1,12 @@
 package admin
 
 import (
-
 	"errors"
 	"time"
 
 	"gorm.io/gorm"
 
+	"sbersmile/internal/gamification"
 	"sbersmile/models"
 )
 
@@ -19,18 +19,17 @@ func NewRepository(db *gorm.DB) *Repository { return &Repository{db: db} }
 func (r *Repository) MAU() (int64, error) {
 	var n int64
 	err := r.db.Model(&models.ProcessedEvent{}).
-		Where("created_at >= ?", time.Now().AddDate(0, 0, -30)).
+		Where("created_at >= ?", time.Now().UTC().AddDate(0, 0, -30)).
+		Where("category <> ?", gamification.CategoryOtherPayment).
 		Distinct("user_id").Count(&n).Error
 	return n, err
 }
 
-// RetentionDays — средний retention по последним 7 когортам.
-// Когорта = пользователи, зарегистрированные ровно N дней назад.
-// Retained = из когорты была активность ровно в день N после регистрации.
-func (r *Repository) RetentionDays(days int) (float64, error) {
-	now := time.Now()
+// RetentionDays measures return on day N across seven fully observed cohorts.
+func (r *Repository) RetentionDays(days int) (*float64, error) {
+	now := time.Now().UTC()
 	var cohort, retained int64
-	for d := days; d < days+7; d++ {
+	for d := days + 1; d <= days+7; d++ {
 		dayStart := truncDay(now.AddDate(0, 0, -d))
 		dayEnd := dayStart.AddDate(0, 0, 1)
 
@@ -38,7 +37,7 @@ func (r *Repository) RetentionDays(days int) (float64, error) {
 		if err := r.db.Model(&models.User{}).
 			Where("created_at >= ? AND created_at < ?", dayStart, dayEnd).
 			Count(&c).Error; err != nil {
-			return 0, err
+			return nil, err
 		}
 		if c == 0 {
 			continue
@@ -50,53 +49,56 @@ func (r *Repository) RetentionDays(days int) (float64, error) {
 		var rtd int64
 		if err := r.db.Model(&models.ProcessedEvent{}).
 			Where("created_at >= ? AND created_at < ?", actStart, actEnd).
+			Where("category <> ?", gamification.CategoryOtherPayment).
 			Where("user_id IN (?)", r.db.Model(&models.User{}).
 				Select("id").
 				Where("created_at >= ? AND created_at < ?", dayStart, dayEnd)).
 			Distinct("user_id").Count(&rtd).Error; err != nil {
-			return 0, err
+			return nil, err
 		}
 		retained += rtd
 	}
-	if cohort == 0 {
-		return 0, nil
-	}
-	return float64(retained) / float64(cohort), nil
+	return ratio(retained, cohort), nil
 }
 
-// SmileShare — доля «улыбок» в (smile + payment).
-func (r *Repository) SmileShare() (float64, error) {
-	var smile, payment int64
-	if err := r.db.Model(&models.ProcessedEvent{}).
-		Where("category = ?", "smile").Count(&smile).Error; err != nil {
-		return 0, err
+// SmileShare uses the amounts recorded by SberSmile, in kopecks.
+func (r *Repository) SmileShare(userID uint) (*float64, error) {
+	var volume struct{ Smile, Total int64 }
+	query := r.db.Model(&models.ProcessedEvent{}).
+		Where("category IN ? AND amount_kopecks > 0", []string{
+			gamification.CategorySmile, gamification.CategoryPayment, gamification.CategoryOtherPayment,
+		})
+	if userID != 0 {
+		query = query.Where("user_id = ?", userID)
 	}
-	if err := r.db.Model(&models.ProcessedEvent{}).
-		Where("category = ?", "payment").Count(&payment).Error; err != nil {
-		return 0, err
-	}
-	total := smile + payment
-	if total == 0 {
-		return 0, nil
-	}
-	return float64(smile) / float64(total), nil
+	err := query.Select(`COALESCE(SUM(CASE WHEN category <> ? THEN amount_kopecks ELSE 0 END), 0) AS smile,
+		COALESCE(SUM(amount_kopecks), 0) AS total`, gamification.CategoryOtherPayment).Scan(&volume).Error
+	return ratio(volume.Smile, volume.Total), err
 }
 
 // Engagement — доля пользователей с хотя бы одной завершённой ачивкой.
-func (r *Repository) Engagement() (float64, error) {
+func (r *Repository) Engagement() (*float64, error) {
 	var total, engaged int64
 	if err := r.db.Model(&models.User{}).Count(&total).Error; err != nil {
-		return 0, err
+		return nil, err
 	}
 	if total == 0 {
-		return 0, nil
+		return nil, nil
 	}
 	if err := r.db.Model(&models.UserAchievementProgress{}).
 		Where("completed_at IS NOT NULL").
 		Distinct("user_id").Count(&engaged).Error; err != nil {
-		return 0, err
+		return nil, err
 	}
-	return float64(engaged) / float64(total), nil
+	return ratio(engaged, total), nil
+}
+
+func ratio(numerator, denominator int64) *float64 {
+	if denominator == 0 {
+		return nil
+	}
+	value := float64(numerator) / float64(denominator)
+	return &value
 }
 
 func (r *Repository) TotalUsers() (int64, error) {
@@ -117,9 +119,6 @@ func (r *Repository) CompletedAchievements() (int64, error) {
 		Where("completed_at IS NOT NULL").Count(&n).Error
 	return n, err
 }
-
-
-
 
 func (r *Repository) ListUsers(limit int) ([]models.User, error) {
 	if limit <= 0 || limit > 500 {

@@ -1,8 +1,11 @@
 package admin
 
 import (
-	"github.com/gofiber/fiber/v3"
+	"strconv"
 	"time"
+
+	"github.com/gofiber/fiber/v3"
+
 	"sbersmile/models"
 )
 
@@ -26,9 +29,17 @@ func (h *Handler) RegisterRoutes(r fiber.Router) {
 }
 
 func (h *Handler) Metrics(c fiber.Ctx) error {
-	m, err := h.svc.Metrics()
+	var userID uint64
+	if id := c.Params("user_id"); id != "" {
+		var err error
+		userID, err = strconv.ParseUint(id, 10, strconv.IntSize)
+		if err != nil || userID == 0 {
+			return fiber.ErrBadRequest
+		}
+	}
+	m, err := h.svc.Metrics(uint(userID))
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return err
 	}
 	return c.JSON(m)
 }

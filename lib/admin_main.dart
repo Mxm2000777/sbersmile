@@ -40,12 +40,14 @@ class _AdminPageState extends State<_AdminPage> {
   final _random = Random.secure();
   FirebaseAuth? _auth;
   HttpGameService? _api;
+  Future<AdminMetrics>? _metrics;
   Map<String, String> _users = {};
   String? _selected;
   String _challengeIcon = 'calendar';
   String? _message;
   (String, int, String)? _pendingPayment;
   bool _sendUds = false;
+  bool _otherPayment = false;
   bool _busy = false;
 
   @override
@@ -145,6 +147,7 @@ class _AdminPageState extends State<_AdminPage> {
     }
     if (mounted) {
       _api = api;
+      _loadMetrics();
     } else {
       api.close();
     }
@@ -160,10 +163,18 @@ class _AdminPageState extends State<_AdminPage> {
   void _clearSession() {
     _api?.close();
     _api = null;
+    _metrics = null;
     _pendingPayment = null;
     _sendUds = false;
+    _otherPayment = false;
     _selected = null;
     _users = {};
+  }
+
+  void _loadMetrics() {
+    if (goApiBaseUrl.isEmpty) return;
+    _metrics = _api?.getAdminMetrics(userId: _selected);
+    _metrics?.ignore();
   }
 
   Future<void> _selectChallengeIcon() async {
@@ -237,10 +248,13 @@ class _AdminPageState extends State<_AdminPage> {
       eventId: eventId,
       amountKopecks: rubles * 100,
       sendUds: _sendUds,
+      otherPayment: _otherPayment,
     );
+    _pendingPayment = null;
+    if (mounted) _loadMetrics();
+    if (_otherPayment) return 'Обычная тестовая оплата записана.';
     final message =
         'Тестовая оплата записана. +$gained XP, всего $total XP, стрик $streak дн.';
-    _pendingPayment = null;
     if (!_sendUds) return message;
     _sendUds = false;
     return '$message ${switch (uds) {
@@ -283,10 +297,84 @@ class _AdminPageState extends State<_AdminPage> {
     ),
   );
 
+  String _percent(double? value) => value == null
+      ? '—'
+      : '${(value * 100).toStringAsFixed(1).replaceFirst('.', ',')} %';
+
+  Widget _metricsSection() => _section('Метрики', [
+    FutureBuilder<AdminMetrics>(
+      future: _metrics,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const LinearProgressIndicator(
+            semanticsLabel: 'Загрузка метрик',
+          );
+        }
+        final metrics = snapshot.data;
+        if (metrics == null) {
+          return const Text('Не удалось загрузить метрики.');
+        }
+        final rows = [
+          (
+            'MAU',
+            '${metrics.mau}',
+            'Активные пользователи за последние 30 дней',
+          ),
+          (
+            'Retention D7',
+            _percent(metrics.retentionD7),
+            'Вернулись на 7-й день после регистрации',
+          ),
+          (
+            'Retention D30',
+            _percent(metrics.retentionD30),
+            'Вернулись на 30-й день после регистрации',
+          ),
+          (
+            'Доля оплат улыбкой',
+            _percent(metrics.smileShare),
+            'По сумме оплат · ${_users[_selected] ?? 'Все участники'}',
+          ),
+          (
+            'Вовлечённость',
+            _percent(metrics.engagement),
+            'Пользователи с завершённым достижением',
+          ),
+        ];
+        return Column(
+          children: [
+            for (final (label, value, description) in rows)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(label),
+                subtitle: Text(description),
+                trailing: Text(
+                  value,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+    const Text(
+      'Retention по 7 последним полным когортам. «—» означает, что данных пока нет.',
+    ),
+    TextButton(
+      onPressed: _busy ? null : () => setState(_loadMetrics),
+      child: const Text('Обновить метрики'),
+    ),
+  ]);
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Управление демо'),
+      title: Image.asset(
+        'assets/sbersmile-wordmark.png',
+        height: 24,
+        fit: BoxFit.contain,
+        semanticLabel: 'СберУлыбка',
+      ),
       actions: [
         if (_api != null)
           TextButton(
@@ -318,12 +406,18 @@ class _AdminPageState extends State<_AdminPage> {
                 ),
               ])
             else ...[
+              if (_metrics != null) _metricsSection(),
               _section('Тестовая оплата', [
                 DropdownButton<String>(
                   isExpanded: true,
                   value: _selected,
-                  hint: const Text('Выберите участника'),
+                  hint: const Text('Выберите участника для оплаты'),
                   items: [
+                    if (goApiBaseUrl.isNotEmpty)
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('Все участники'),
+                      ),
                     for (final entry in _users.entries)
                       DropdownMenuItem(
                         value: entry.key,
@@ -332,7 +426,20 @@ class _AdminPageState extends State<_AdminPage> {
                   ],
                   onChanged: _busy || _users.isEmpty || _pendingPayment != null
                       ? null
-                      : (value) => setState(() => _selected = value),
+                      : (value) => setState(() {
+                          _selected = value == '' ? null : value;
+                          _loadMetrics();
+                        }),
+                  selectedItemBuilder: goApiBaseUrl.isEmpty
+                      ? null
+                      : (context) => [
+                          const Text('Все участники'),
+                          for (final name in _users.values)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(name),
+                            ),
+                        ],
                 ),
                 TextButton(
                   onPressed: _busy || _pendingPayment != null
@@ -340,6 +447,7 @@ class _AdminPageState extends State<_AdminPage> {
                       : () => _perform(() async {
                           _users = await _api!.getDemoUsers();
                           if (!_users.containsKey(_selected)) _selected = null;
+                          if (mounted) _loadMetrics();
                           return _users.isEmpty
                               ? 'Участник появится после заполнения профиля в приложении.'
                               : 'Список участников обновлён.';
@@ -348,6 +456,26 @@ class _AdminPageState extends State<_AdminPage> {
                 ),
                 _field(_amount, 'Сумма в рублях', numeric: true),
                 if (goApiBaseUrl.isNotEmpty)
+                  DropdownButtonFormField<bool>(
+                    initialValue: _otherPayment,
+                    decoration: const InputDecoration(
+                      labelText: 'Способ оплаты',
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: false, child: Text('Улыбкой')),
+                      DropdownMenuItem(
+                        value: true,
+                        child: Text('Обычная оплата'),
+                      ),
+                    ],
+                    onChanged: _busy || _pendingPayment != null
+                        ? null
+                        : (value) => setState(() {
+                            _otherPayment = value ?? false;
+                            if (_otherPayment) _sendUds = false;
+                          }),
+                  ),
+                if (goApiBaseUrl.isNotEmpty && !_otherPayment)
                   CheckboxListTile(
                     title: const Text('Подарить 50 баллов UDS'),
                     subtitle: const Text(
@@ -365,6 +493,8 @@ class _AdminPageState extends State<_AdminPage> {
                   child: Text(
                     _pendingPayment != null
                         ? 'Повторить отправку чека'
+                        : _otherPayment
+                        ? 'Записать обычную оплату'
                         : 'Оплатить улыбкой',
                   ),
                 ),

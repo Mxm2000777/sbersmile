@@ -3,30 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101813">
+  <meta name="theme-color" content="#0e1b14">
   <meta name="description" content="СберУлыбка — мобильное приложение с челленджами и наградами за оплату улыбкой.">
   <title>СберУлыбка</title>
+  <link rel="icon" type="image/png" href="/landing/app-icon.png">
   <link rel="stylesheet" href="/landing/style.css">
   <script type="module" src="/landing/main.js"></script>
 </head>
 <body>
-  <header class="frame"><a class="brand" href="/">Сбер<span>Улыбка</span></a></header>
+  <header class="frame site-header">
+    <a class="brand" href="/" aria-label="СберУлыбка — главная">
+      <img class="brand-icon" src="/landing/app-icon.png" alt="" width="42" height="42">
+      <img class="wordmark" src="/landing/wordmark.png" alt="" width="686" height="201">
+    </a>
+  </header>
   <main class="frame">
     <section class="hero" aria-labelledby="headline">
       <div>
-        <h1 id="headline">Награды за <span>оплату улыбкой</span></h1>
-        <p class="intro">Выполняй челленджи, повышай уровень и получай награды за оплаты улыбкой в СберУлыбке.</p>
+        <h1 id="headline">Улыбайся. <span>Получай награды.</span></h1>
+        <p class="intro">Оплачивай улыбкой, выполняй челленджи и открывай достижения в приложении СберУлыбка.</p>
         <a id="download" class="download" href="/sbersmile.apk" download hidden>Скачать приложение (.apk)</a>
         <p id="download-status" class="status" role="status">Android-версия готовится к выпуску.</p>
       </div>
-      <figure class="phone">
-        <img src="/landing/app-preview.png" alt="Макет главного экрана СберУлыбки с уровнем и активным челленджем" width="390" height="1347" fetchpriority="high">
-      </figure>
+      <div class="showcase">
+        <img class="mascot" src="/landing/sbercat.png" alt="Талисман СберУлыбки — кот" width="503" height="643" fetchpriority="high">
+        <div class="phone">
+          <img src="/landing/app-preview.png" alt="Макет главного экрана с уровнем и активным челленджем" width="390" height="1347">
+        </div>
+      </div>
     </section>
     <section class="features" aria-label="Возможности приложения">
-      <article><h2>Челленджи</h2><p>Выбирай задания и следи за прогрессом после каждой оплаты.</p></article>
-      <article><h2>Уровни</h2><p>Копи XP, поддерживай серию оплат и открывай достижения.</p></article>
-      <article><h2>Награды</h2><p>Получай промокоды и проверяй баланс привязанной карты UDS.</p></article>
+      <article><h2>Челленджи</h2><p>Выбирай задания и следи, как каждая оплата приближает тебя к цели.</p></article>
+      <article><h2>Уровни и достижения</h2><p>Копи опыт и поддерживай серию оплат, чтобы открывать достижения.</p></article>
+      <article><h2>Награды</h2><p>Открывай промокоды и проверяй баланс привязанной карты UDS.</p></article>
     </section>
   </main>
   <footer class="frame">Демо-проект СберУлыбка</footer>

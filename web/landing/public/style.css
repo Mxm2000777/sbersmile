@@ -1,31 +1,90 @@
 :root {
   color-scheme: dark;
-  background: #101813;
-  color: #f0fff4;
+  background: #0e1b14;
+  color: #f2fff5;
   font: 16px/1.5 system-ui, sans-serif;
 }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: radial-gradient(ellipse at 86% 20%, #19472c 0%, transparent 52%); }
+body { margin: 0; }
 .frame { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
-header { padding: 24px 0; border-bottom: 1px solid #385543; }
-.brand { color: inherit; text-decoration: none; font-size: 1.375rem; font-weight: 750; }
-.brand span, h1 span { color: #79f1a4; }
-.hero { display: grid; grid-template-columns: 1fr minmax(230px, 360px); gap: clamp(30px, 8vw, 110px); align-items: center; padding: 64px 0; }
-h1 { margin: 0; max-width: 12ch; font-size: clamp(2.9rem, 7.5vw, 6.125rem); line-height: .96; letter-spacing: -.06em; text-wrap: balance; }
-.intro { max-width: 38ch; margin: 24px 0; color: #c9dbce; font-size: clamp(1.05rem, 2vw, 1.28rem); }
-.status { color: #c9dbce; margin-bottom: 0; }
-.download { display: inline-flex; min-height: 48px; align-items: center; padding: 12px 22px; background: #79f1a4; color: #101813; font-weight: 750; text-decoration: none; border-radius: 12px; }
-a:focus-visible { outline: 3px solid #aaffc7; outline-offset: 5px; }
-.phone { margin: 0 auto; max-width: 288px; width: 100%; padding: 7px; background: #293a30; border: 1px solid #567661; border-radius: 32px; box-shadow: 0 24px 65px #080f0bc2; }
-.phone img { display: block; width: 100%; height: auto; border-radius: 25px; }
+.site-header { padding-block: 22px; border-bottom: 1px solid #335241; }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 15px 5px 5px;
+  border-radius: 16px;
+  background: #effcf1;
+}
+.brand-icon { display: block; border-radius: 12px; }
+.wordmark { display: block; width: clamp(110px, 33vw, 144px); height: auto; }
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 50px);
+  align-items: center;
+  padding-block: clamp(36px, 6vw, 80px);
+}
+h1 {
+  margin: 0;
+  max-width: 13ch;
+  font-size: clamp(2.4rem, 6.3vw, 5.4rem);
+  line-height: 1;
+  letter-spacing: -.055em;
+}
+h1 span { color: #92efa2; }
+.intro { max-width: 42ch; margin: 22px 0; color: #cbdfd0; font-size: clamp(1.05rem, 2vw, 1.25rem); }
+.status { color: #cbdfd0; margin-bottom: 0; }
+.download {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: #92efa2;
+  color: #102015;
+  font-weight: 750;
+  text-decoration: none;
+}
+.download:hover { background: #b7f7c1; }
+a:focus-visible { outline: 3px solid #b7f7c1; outline-offset: 5px; }
+
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(8px, 2vw, 24px);
+  align-items: center;
+  justify-items: center;
+  padding: clamp(14px, 3vw, 36px);
+  border: 1px solid #345941;
+  border-radius: clamp(24px, 4vw, 48px);
+  background: radial-gradient(ellipse at 30% 55%, #396b43, transparent 70%), #152d20;
+}
+.mascot { display: block; width: 100%; max-width: 220px; height: auto; }
+.phone {
+  width: 100%;
+  max-width: 190px;
+  padding: 5px;
+  overflow: hidden;
+  border: 1px solid #678573;
+  border-radius: 20px;
+  background: #243a2d;
+  box-shadow: 0 16px 36px #07150eb3;
+}
+.phone img { display: block; width: 100%; height: auto; border-radius: 15px; }
+
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-article { padding: 22px; border: 1px solid #385543; border-radius: 18px; background: #18251c; }
+article { padding: 22px; border: 1px solid #335241; border-radius: 18px; background: #172a1e; }
 article h2 { margin: 0 0 6px; font-size: 1.25rem; }
-article p { margin: 0; color: #c9dbce; }
-footer { padding: 28px 0; color: #a7b9ac; }
-@media (max-width: 680px) {
-  .hero { grid-template-columns: 1fr; padding: 38px 0; }
+article p { margin: 0; color: #cbdfd0; }
+footer { padding: 28px 0; color: #acbfaf; }
+
+@media (max-width: 710px) {
+  .hero { grid-template-columns: 1fr; }
+  .showcase { width: 100%; max-width: 510px; }
   .features { grid-template-columns: 1fr; }
-  .phone { max-width: 250px; }
 }

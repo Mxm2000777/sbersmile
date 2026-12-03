@@ -125,7 +125,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	gameapi.New(db, chSvc, achSvc, proc).Register(v1.Group("/game"), partner)
+	gameapi.New(db, chSvc, achSvc, proc).Register(v1.Group("/game"), partner, adminH.Metrics)
 	userH.RegisterRoutes(v1)
 	achH.RegisterRoutes(v1)
 	chH.RegisterRoutes(v1)

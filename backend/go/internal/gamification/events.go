@@ -3,10 +3,12 @@ package gamification
 import "time"
 
 const (
-	CategorySmile   = "smile"
-	CategoryPayment = "payment"
-	CategoryMission = "mission"
-	CategoryStreak  = "streak"
+	CategorySmile        = "smile"
+	CategoryPayment      = "payment"
+	CategoryOtherPayment = "other_payment"
+	CategoryAppActivity  = "app_activity"
+	CategoryMission      = "mission"
+	CategoryStreak       = "streak"
 )
 
 type Event struct {
