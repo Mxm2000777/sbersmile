@@ -67,6 +67,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/achievements_empty.png
+    - assets/profile-entry.png
     - assets/smile_map.html
     - assets/rewards/
   fonts:

@@ -5,6 +5,7 @@ import '../core/game_service.dart';
 import '../core/go_game.dart';
 import '../core/http_game_service.dart';
 import '../core/models.dart';
+import '../widgets/sign_in_options.dart';
 
 class GoSignInPage extends StatefulWidget {
   const GoSignInPage({super.key, required this.app});
@@ -29,6 +30,7 @@ class _GoSignInPageState extends State<GoSignInPage> {
   final _initialService = GameService.instance;
   HttpGameService? _api;
   bool _register = false;
+  bool _showForm = false;
   bool _busy = false;
   String? _message;
 
@@ -39,9 +41,36 @@ class _GoSignInPageState extends State<GoSignInPage> {
     setState(() {
       _api = null;
       _register = false;
+      _showForm = false;
       _message = message;
     });
   }
+
+  void _backToOptions() {
+    if (_busy) return;
+    _password.clear();
+    setState(() {
+      _showForm = false;
+      _register = false;
+      _message = null;
+    });
+  }
+
+  Future<void> _cardInfo(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Вход по номеру карты'),
+      content: const Text(
+        'Вход по карте пока недоступен. Используйте почту и пароль.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Закрыть'),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _signIn() async {
     if (_busy) return;
@@ -123,72 +152,103 @@ class _GoSignInPageState extends State<GoSignInPage> {
           title: 'СберУлыбка',
           theme: AppTheme.light,
           debugShowCheckedModeBanner: false,
-          home: Scaffold(
-            appBar: AppBar(title: const Text('СберУлыбка')),
-            body: SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.all(24),
-                    children: [
-                      if (_register)
-                        TextField(
-                          controller: _name,
-                          enabled: !_busy,
-                          decoration: const InputDecoration(labelText: 'Имя'),
-                        ),
-                      TextField(
-                        controller: _email,
-                        enabled: !_busy,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: 'Почта'),
+          home: !_showForm
+              ? Scaffold(
+                  backgroundColor: HomeColors.designBackground,
+                  body: Builder(
+                    builder: (context) => SignInOptions(
+                      onCard: () => _cardInfo(context),
+                      onLogin: () => setState(() => _showForm = true),
+                    ),
+                  ),
+                )
+              : PopScope(
+                  canPop: false,
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (!didPop) _backToOptions();
+                  },
+                  child: Scaffold(
+                    appBar: AppBar(
+                      title: const Text('СберУлыбка'),
+                      leading: IconButton(
+                        tooltip: 'Назад',
+                        onPressed: _busy ? null : _backToOptions,
+                        icon: const Icon(Icons.arrow_back),
                       ),
-                      TextField(
-                        controller: _password,
-                        enabled: !_busy,
-                        obscureText: true,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        onSubmitted: (_) => _signIn(),
-                        decoration: const InputDecoration(labelText: 'Пароль'),
-                      ),
-                      if (_message case final message?)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(message),
+                    ),
+                    body: SafeArea(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: ListView(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.all(24),
+                            children: [
+                              if (_register)
+                                TextField(
+                                  controller: _name,
+                                  enabled: !_busy,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Имя',
+                                  ),
+                                ),
+                              TextField(
+                                controller: _email,
+                                enabled: !_busy,
+                                keyboardType: TextInputType.emailAddress,
+                                decoration: const InputDecoration(
+                                  labelText: 'Почта',
+                                ),
+                              ),
+                              TextField(
+                                controller: _password,
+                                enabled: !_busy,
+                                obscureText: true,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                onSubmitted: (_) => _signIn(),
+                                decoration: const InputDecoration(
+                                  labelText: 'Пароль',
+                                ),
+                              ),
+                              if (_message case final message?)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: Text(message),
+                                  ),
+                                ),
+                              const SizedBox(height: 24),
+                              FilledButton(
+                                onPressed: _busy ? null : _signIn,
+                                child: Text(
+                                  _busy
+                                      ? 'Подождите…'
+                                      : _register
+                                      ? 'Создать аккаунт'
+                                      : 'Войти',
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(() {
+                                        _register = !_register;
+                                        _message = null;
+                                      }),
+                                child: Text(
+                                  _register
+                                      ? 'У меня есть аккаунт'
+                                      : 'Регистрация',
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        onPressed: _busy ? null : _signIn,
-                        child: Text(
-                          _busy
-                              ? 'Подождите…'
-                              : _register
-                              ? 'Создать аккаунт'
-                              : 'Войти',
-                        ),
                       ),
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() {
-                                _register = !_register;
-                                _message = null;
-                              }),
-                        child: Text(
-                          _register ? 'У меня есть аккаунт' : 'Регистрация',
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ),
         );
 }
