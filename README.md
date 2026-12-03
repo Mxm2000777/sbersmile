@@ -1,228 +1,134 @@
 # СберУлыбка
 
-## Единое приложение на Amvera
+Хакатонный прототип программы лояльности для оплаты улыбкой. В репозитории есть мобильное приложение, лендинг и веб-админка, которая имитирует кассу и показывает метрики.
 
-Ветка `frontend-backend` собирает один Docker-образ. Go из `backend/go`
-раздаёт лендинг из `web/landing` по `/`, Flutter-админку по `/admin/` и API
-по `/api/v1`. Админка обращается к `/api/v1/game` на том же домене.
-Мобильный Flutter-проект остаётся в корне.
+[Лендинг](https://sbersmile-panpun.msk1.amvera.tech/) · [Скачать APK](https://sbersmile-panpun.msk1.amvera.tech/sbersmile.apk) · [Админка](https://sbersmile-panpun.msk1.amvera.tech/admin/) · [Технологический стек](docs/stack.md)
 
-1. Подключи на Amvera GitHub-репозиторий и выбери ветку `frontend-backend`.
-   Контейнер слушает порт `8080`, указанный в `amvera.yml`.
-2. Укажи в переменных окружения Amvera `DB_HOST`, `DB_PORT`, `DB_NAME`,
-   `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (от 32 байт), `ADMIN_LOGIN` и
-   `ADMIN_PASSWORD_HASH`. Хеш пароля можно получить командой
-   `go run ./cmd/hash-password` из `backend/go`. Для управляемой PostgreSQL
-   в том же регионе используй внутреннее имя `cnpg-<проект>-rw` и
-   `DB_SSLMODE=disable`. Для внешней базы применяется `verify-full`.
-   При первом запуске сервер создаёт таблицы, если роли БД разрешено
-   менять схему. Для заранее мигрированной БД с ограниченной ролью
-   задай `DB_AUTO_MIGRATE=false`.
-3. Для UDS добавь `UDS_COMPANY_ID` и `UDS_API_KEY` в окружение Amvera.
-   Серверный флаг `UDS_DEMO_GIFTS=true` включает ручную отправку подарков
-   по 50 баллов из админки. Отправка по умолчанию выключена.
+## Реализованные функции
 
-Когда APK будет готов, положи подписанный `sbersmile.apk` в
-`web/landing/public/` и пересобери сервис. Сервер отдаст его по
-`/sbersmile.apk`, и лендинг покажет кнопку скачивания. До появления файла
-лендинг показывает статус подготовки Android-версии.
+| Где | Что работает |
+|---|---|
+| Мобильное приложение | Регистрация, вход, выход и редактирование профиля. XP, уровни, серии оплат, достижения, челленджи, рейтинг, награды и промокоды. |
+| Карта и уведомления | Карта 2ГИС с точками в Якутске, список адресов и локальные напоминания о серии оплат. |
+| UDS | Привязка карты по коду UDS и проверка баланса. При включённом режиме подарков администратор может начислить участнику 50 баллов UDS за демооплату. |
+| Админка | Тестовые оплаты улыбкой и обычным способом, выбор участника, публикация челленджей с выбором иконки. |
+| Аналитика | MAU за 30 дней, Retention D7 и D30, доля пользователей с завершённым достижением и доля оплат улыбкой по сумме записанных оплат. Долю оплат можно посмотреть по всем участникам или по одному клиенту. |
+| Лендинг | Страница проекта с логотипом, маскотом и скачиванием Android APK. |
 
-## Firebase для демо
+Демо сценарий проходит через админку. Запись тестового платежа обновляет игровой прогресс без банковского списания. Для подарков UDS нужны рабочие учётные данные партнёра.
 
-[Инструкция локального запуска](backend/README.md) описывает Firebase
-Emulator Suite, подключение Flutter и запуск отдельного входа в админку.
-Обычный `flutter run` на Android использует Go API на Amvera.
-Для запуска с Firebase укажи `--dart-define=GO_API_BASE_URL=`.
+## Установка и запуск
 
-## Как открыть Go-админку
-
-Все команды выполняй из корня проекта `C:\Github\HTI8\hti8`.
-
-1. Если Go API остановлен, запусти его в отдельном терминале PowerShell:
-
-   ```powershell
-   & .\.worktrees\go-backend\.local\start.ps1
-   ```
-
-   Оставь этот терминал открытым. При запуске сервер пишет
-   `Server started on: http://127.0.0.1:3000`.
-
-2. Открой второй терминал и запусти веб-сервер админки:
-
-   ```powershell
-   flutter run -d web-server --web-hostname 127.0.0.1 --web-port 5175 -t lib/admin_main.dart --dart-define=GO_API_BASE_URL=http://127.0.0.1:3000/api/v1/game
-   ```
-
-3. Дождись строки `is being served at http://127.0.0.1:5175` и открой
-   [админку](http://127.0.0.1:5175/) в браузере. Вход для локального
-   демо — `go-admin@example.test`. Пароль лежит в локальном
-   файле `.worktrees/go-backend/.local/admin-login.txt`.
-
-Вкладку браузера можно закрывать и снова открывать по тому же адресу, пока
-терминал из шага 2 работает. Если остановил его через `Ctrl+C` или закрыл
-терминал, повтори шаг 2.
-
-## Исходный контракт HTTP API
-
-Обычный запуск на Android подключается к
-`https://sbersmile-panpun.msk1.amvera.tech/api/v1/game`:
+Для разработки нужны Git, Flutter 3.50.1, Android Studio с Android SDK и эмулятором либо Android-устройство. Для локального API нужны Go 1.26 и PostgreSQL. Для сборки лендинга понадобится Node.js 24.
 
 ```powershell
+git clone --branch frontend-backend https://github.com/Mxm2000777/sbersmile.git
+cd sbersmile
+flutter doctor
+flutter pub get
+```
+
+### Мобильное приложение
+
+Запусти эмулятор в Android Studio или подключи телефон с включённой отладкой по USB. В Android debug-сборке приложение по умолчанию использует Go API на Amvera.
+
+```powershell
+flutter devices
 flutter run -d emulator-5554
 ```
 
-Для работы с локальным Go API сначала запусти сервер на порту 3000,
-затем явно укажи адрес эмулятора:
+Подставь идентификатор своего устройства из `flutter devices`. Для Android-эмулятора и API на том же компьютере запусти локальный сервер по инструкции ниже и передай его адрес явно.
 
 ```powershell
 flutter run -d emulator-5554 --dart-define=GO_API_BASE_URL=http://10.0.2.2:3000/api/v1/game
 ```
 
-Для другого удалённого Go API укажи его HTTPS-адрес в `GO_API_BASE_URL`.
-Go-режим показывает форму входа и регистрации и держит JWT в памяти.
-
-[OpenAPI-контракт](openapi.yaml) описывает маршруты и JSON, которые ожидает
-Flutter. Примеры ниже относятся к подключению HTTP-адаптера. Для Firebase
-используй параметры проекта и адрес Functions из инструкции выше.
-
-Явный запуск с моками:
+Чтобы установить готовую сборку на телефон, скачай APK с лендинга и открой файл на устройстве. Для сборки своего демонстрационного APK укажи HTTPS-адрес API явно. Результат появится в `build/app/outputs/flutter-apk/app-release.apk`. В проекте для этой сборки используется отладочная подпись Android.
 
 ```powershell
-flutter run --dart-define=API_BASE_URL=
+flutter build apk --release --dart-define=GO_API_BASE_URL=https://sbersmile-panpun.msk1.amvera.tech/api/v1/game
 ```
 
-Запуск с API на Android-эмуляторе:
+### Локальные Go API и PostgreSQL
+
+1. Запусти PostgreSQL. В pgAdmin создай роль с правом входа `sbersmile`, задай ей пароль и создай базу `sbersmile` с этой ролью в качестве владельца.
+2. В PowerShell из корня репозитория создай локальный файл окружения.
+
+   ```powershell
+   cd backend/go
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+3. Укажи `DB_PASSWORD` для созданной роли и задай `ADMIN_LOGIN` для входа в админку, например `admin@example.test`. Если параметры PostgreSQL отличаются от шаблона, обнови `DB_HOST`, `DB_PORT`, `DB_USER` и `DB_NAME`. Каждая строка файла имеет вид `ИМЯ=значение` без кавычек.
+4. В том же терминале загрузи настройки, сгенерируй JWT-секрет и хеш пароля администратора, затем запусти сервер. Пароль администратора выбираешь при запуске. Для постоянного стенда сохраняй секрет и хеш в защищённом окружении.
+
+   ```powershell
+   Get-Content .env | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object {
+     $name, $value = $_ -split '=', 2
+     [Environment]::SetEnvironmentVariable($name, $value, 'Process')
+   }
+   $jwtBytes = New-Object byte[] 32
+   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+   $rng.GetBytes($jwtBytes)
+   $rng.Dispose()
+   $env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
+   $password = Read-Host 'Пароль администратора' -AsSecureString
+   $login = [pscredential]::new($env:ADMIN_LOGIN, $password)
+   $env:ADMIN_PASSWORD_HASH = ($login.GetNetworkCredential().Password | go run ./cmd/hash-password).Trim()
+   go run .
+   ```
+
+По умолчанию API слушает `http://127.0.0.1:3000/api/v1/game` и создаёт таблицы при первом запуске. Для UDS добавь `UDS_COMPANY_ID` и `UDS_API_KEY` в окружение сервера. Для подарков вдобавок задай `UDS_DEMO_GIFTS=true`. Храни `.env` и ключи только локально или в секретах хостинга.
+
+### Локальная админка
+
+Оставь процесс Go запущенным. Во втором терминале из корня проекта выполни:
 
 ```powershell
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 5175 -t lib/admin_main.dart --dart-define=GO_API_BASE_URL=http://127.0.0.1:3000/api/v1/game
 ```
 
-На физическом Android в той же сети укажите LAN-адрес машины с сервером.
-Для HTTP на Android нужна debug-сборка. Для стенда используйте HTTPS, например
-`--dart-define=API_BASE_URL=https://staging.example.org/api/v1`.
-`API_BASE_URL` включает весь префикс маршрутов. При смене адреса нужно
-перезапустить `flutter run` с новым аргументом.
-[Сетевые адреса Android Emulator](https://developer.android.com/studio/run/emulator-networking-address)
+Открой [локальную админку](http://127.0.0.1:5175/) и войди с логином и паролем из предыдущего шага. Чтобы провести тестовую оплату, сначала зарегистрируй участника в мобильном приложении на том же API.
 
-Для первого запуска достаточно реализовать `GET /profile`, `/streak`,
-`/achievements`, `/challenges` и `/rewards` относительно `/api/v1`.
-Главная загружает их параллельно. Когда данных ещё нет, возвращайте начальный
-профиль, пустой стрик и массивы `[]`. В кабинете запрос `GET /account`
-возвращает `404`, если профиль пользователя ещё не заполнен.
+### Локальный лендинг
 
-### Что согласовать с бэкендером
-
-- **Сессия.** `HttpGameService` принимает `accessToken` — функцию, которая
-  возвращает текущий токен для каждого запроса. Когда авторизация будет
-  готова, передайте эту функцию при создании сервиса в `lib/main.dart`.
-  Для первого локального прогона
-  сервер может обслуживать отдельного демо-пользователя. На стенде API получает
-  пользователя из авторизованной сессии. Для Flutter Web разрешите origin
-  фронтенда, заголовок `Authorization` и методы API в CORS.
-- **Ответы.** Используйте имена JSON-полей из OpenAPI, строковые ID, даты
-  календаря `YYYY-MM-DD` и временные метки RFC 3339 с часовым поясом.
-  Ошибку можно вернуть как `{"code":"REWARD_LOCKED","message":"..."}` с
-  подходящим HTTP-статусом. Для недоступного пользователю ресурса используйте
-  `403` или `404` по правилам сервера.
-- **Начисления и повторные запросы.** Источник XP — подтверждённая оплата
-  на сервере. Обе операции сбора XP должны учитывать каждую оплату один
-  раз. После тайм-аута клиент может повторить запрос. Используйте транзакцию
-  и уникальный ключ выдачи для оплаты или награды. Повторный запрос промокода
-  возвращает уже выданный код. После успешного изменения следующий GET
-  возвращает новое состояние.
-- **Игровые поля.** Челлендж с `joined: true` и `progress: 0` уже активен.
-  Для полученного достижения передайте `claimed_at` и `reward_id`, если
-  к нему привязана награда. `reward_id` должен совпадать с ID в `GET /rewards/{id}`.
-  Для рейтинга верните `current_user`, даже если пользователь за пределами
-  первой страницы. Положительный `position_change` означает подъём.
-
-## UDS Business
-
-[Адаптер UDS для Go-бэкенда](integrations/uds/README.md) проверяет доступ
-к компании, ищет клиента по коду UDS и читает баланс участника.
-
-## Локальные уведомления
-
-На Android и iOS нажмите колокольчик на главной и разрешите уведомления.
-Переключатель «Уведомления» в личном кабинете управляет напоминаниями приложения.
-
-- Напоминание о стрике планируется за три часа до окончания серии. Используется
-  `expires_at` из `GET /streak`. Если поле отсутствует, считается, что серия
-  закончится в следующую местную полночь без оплаты за текущий день. После
-  оплаты напоминание переносится на следующий день.
-- Уведомления о XP и подъёме в рейтинге появляются после получения новых
-  данных. Для изменений на сервере при закрытом приложении понадобится
-  отдельная интеграция push-уведомлений.
-- Система Android может сдвинуть время напоминания. Приложение использует
-  приблизительное планирование.
-
-После добавления плагина полностью перезапустите `flutter run`.
-
-## Web Push для сайта и PWA
-
-В веб-сборке подписка подключается через колокольчик на главной. Для теста
-подойдёт localhost, на стенде нужен HTTPS. На iPhone и iPad сначала добавьте
-приложение на экран «Домой» и откройте его оттуда.
+Из корня проекта собери лендинг в `build/preview/landing`. Затем в терминале с настроенными переменными Go останови сервер, укажи абсолютный путь к `build/preview` в `WEB_ROOT` и снова выполни `go run .` из `backend/go`.
 
 ```powershell
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080/api/v1 --dart-define=WEB_PUSH_PUBLIC_KEY=ваш_публичный_VAPID_ключ
+New-Item -ItemType Directory -Force build/preview/landing | Out-Null
+Copy-Item web/landing/public/* build/preview/landing/ -Recurse -Force
+npx --yes --package typescript@5.9.3 tsc web/landing/main.ts --strict --target ES2022 --module ES2022 --outDir build/preview/landing
 ```
 
-Для Go API и фонового отправителя:
+Лендинг откроется по адресу [http://127.0.0.1:3000/](http://127.0.0.1:3000/). Админка в режиме разработки по-прежнему доступна на порту 5175.
 
-- Сгенерируйте пару VAPID. Публичный ключ передайте в сборку как
-  `WEB_PUSH_PUBLIC_KEY`. Закрытый ключ храните на сервере.
-- Реализуйте `POST /notifications/web-push/subscriptions` из OpenAPI.
-  Определяйте владельца по сессии, сохраняйте подписку по уникальному `endpoint`
-  и возвращайте `204`. При выключенных уведомлениях верните `409` с кодом
-  `notifications_disabled`. Перед отправкой проверяйте настройку пользователя.
-  Клиент также отписывает текущий браузер при выключении настройки.
-- Перед отправкой ограничьте допустимые HTTPS-адреса официальными push-службами
-  поддерживаемых браузеров и запретите следовать перенаправлениям. Храните
-  endpoint и ключи подписок вне логов. Удаляйте подписки после `404` или `410`
-  от push-службы. При разных origin настройте CORS для фронтенда.
-- Поставьте напоминание на три часа до `expires_at` и пересчитывайте его после
-  оплаты. Отправляйте сообщения об итоговом начислении XP и об изменении места
-  в рейтинге после сохранения события. Для события используйте стабильный
-  идентификатор при повторной отправке.
-- Передавайте JSON с `type`, `title`, `body` и опциональным `tag`. Типы
-  `streak_expiring`, `xp_earned` и `rank_changed` открывают стрик, уровень и
-  рейтинг соответственно. Кнопка подписки показывает подтверждение внутри
-  приложения, доставленные сообщения показывает система.
+### Проверки
 
-## Карта магазинов с оплатой улыбкой
+Из корня проекта:
 
-На главной нажмите «Где платить улыбкой». Страница `/stores-map` показывает
-карту 2ГИС с центром в Якутске. Карта работает на Android и iOS, требует интернет.
+```powershell
+flutter analyze
+flutter test
+cd backend/go
+go test ./...
+```
 
-Подтверждённые точки добавляйте в список `smileStores` в
-[`lib/core/smile_stores.dart`](lib/core/smile_stores.dart). В файле есть
-закомментированный пример: `id`, `name`, `address`, `latitude` (широта),
-`longitude` (долгота). Для каждого адреса нужен уникальный `id`.
-После изменения данных выполните Hot Restart. Метки и карточки адресов появятся
-автоматически. Сейчас список пуст: неподтверждённых точек на карте нет.
+## Развёртывание на Amvera
 
-Ключ 2ГИС настроен в `twoGisApiKey` в том же файле. Его можно переопределить:
-`flutter run --dart-define=TWOGIS_API_KEY=ваш_ключ`.
-У ключа должен быть доступ к **Map Tiles API / MapGL JS API**.
-Если карта не загрузилась, проверьте интернет, доступ и ограничения ключа в
-кабинете 2ГИС. Документация: https://docs.2gis.com/mapgl/start/first-steps.
+Один контейнер собирает Go API, Flutter-админку и лендинг. Go раздаёт их на одном домене по `/api/v1/game`, `/admin/` и `/`. Порт `8080` указан в [amvera.yml](amvera.yml), этапы сборки описаны в [Dockerfile](Dockerfile).
 
-После добавления WebView нужен полный перезапуск `flutter run` (Hot Reload
-недостаточно). При ошибке Flutter о symlink на Windows включите Developer Mode
-в параметрах Windows и повторите `flutter pub get`.
+В настройках проекта Amvera задай `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_NAME`, `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_LOGIN` и `ADMIN_PASSWORD_HASH`. Для управляемой PostgreSQL в том же регионе используй внутреннее имя `cnpg-<проект>-rw` и `DB_SSLMODE=disable`. Для внешней базы применяется `verify-full`. Если схема уже мигрирована и роль базы ограничена, укажи `DB_AUTO_MIGRATE=false`.
 
-## Getting Started
+При подключённом GitHub выбери ветку `frontend-backend`. При использовании Git-репозитория Amvera отправь коммит из этой ветки в `master` проекта. Для публикации нового APK положи его в `web/landing/public/sbersmile.apk` перед сборкой контейнера.
 
-This project is a starting point for a Flutter application.
+[Go API и миграции](backend/go/README.md) · [OpenAPI](openapi.yaml) · [Интеграция UDS](integrations/uds/README.md) · [Альтернативный запуск с Firebase](backend/README.md)
 
-A few resources to get you started if this is your first Flutter project:
+## Команда
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-привет
+| Участник | Роль |
+|---|---|
+| Егоров Алексей | Mobile-разработчик |
+| Охлопкова Алёна | Дизайнер |
+| Григорьев Максим | Менеджер |
+| Дьяковский Артемий | Backend-разработчик |
