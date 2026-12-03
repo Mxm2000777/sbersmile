@@ -2,16 +2,46 @@ package gameapi
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 )
 
 type assistantTestTransport func(*http.Request) (*http.Response, error)
+
+func TestGigaChatAcceptsSingleLineCA(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	certificate := pem.EncodeToMemory(&pem.Block{
+		Type:  "CERTIFICATE",
+		Bytes: server.Certificate().Raw,
+	})
+	t.Setenv("GIGACHAT_AUTH_KEY", "test-key")
+	t.Setenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS")
+	t.Setenv("GIGACHAT_CA_PEM", "base64:"+base64.StdEncoding.EncodeToString(certificate))
+	chat, err := gigaChatFromEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := chat.client.Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusNoContent {
+		t.Fatalf("unexpected status: %d", response.StatusCode)
+	}
+}
 
 func (transport assistantTestTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return transport(req)

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -59,11 +60,19 @@ func gigaChatFromEnv() (*gigaChat, error) {
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	if pem := strings.TrimSpace(os.Getenv("GIGACHAT_CA_PEM")); pem != "" {
+		certificates := []byte(pem)
+		if encoded, ok := strings.CutPrefix(pem, "base64:"); ok {
+			decoded, err := base64.StdEncoding.DecodeString(encoded)
+			if err != nil {
+				return nil, errors.New("invalid base64 in GIGACHAT_CA_PEM")
+			}
+			certificates = decoded
+		}
 		pool, err := x509.SystemCertPool()
 		if err != nil {
 			return nil, errors.New("could not load system CA certificates")
 		}
-		if !pool.AppendCertsFromPEM([]byte(pem)) {
+		if !pool.AppendCertsFromPEM(certificates) {
 			return nil, errors.New("invalid GIGACHAT_CA_PEM")
 		}
 		transport.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
