@@ -104,6 +104,39 @@ class LevelUpResult {
   });
 }
 
+class PaymentResult {
+  const PaymentResult({
+    required this.id,
+    required this.amountKopecks,
+    required this.paidAt,
+    required this.xpGained,
+    required this.xp,
+    required this.level,
+    required this.xpToNextLevel,
+    required this.streak,
+    required this.highlights,
+  });
+
+  final String id;
+  final int amountKopecks;
+  final DateTime paidAt;
+  final int xpGained;
+  final int xp;
+  final int level;
+  final int xpToNextLevel;
+  final int streak;
+  final List<PaymentHighlight> highlights;
+}
+
+enum PaymentHighlightKind { achievement, challenge, reward }
+
+typedef PaymentHighlight = ({
+  PaymentHighlightKind kind,
+  String title,
+  String? detail,
+  int xp,
+});
+
 class StreakData {
   final int currentStreak;
   final int longestStreak;

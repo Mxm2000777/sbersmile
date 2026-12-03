@@ -8,6 +8,7 @@ import '../pages/account_form_page.dart';
 import '../pages/assistant_page.dart';
 import '../pages/level_page.dart';
 import '../pages/level_up_page.dart';
+import '../pages/payment_result_page.dart';
 import '../pages/streak_page.dart';
 import '../pages/streak_checkpoint_page.dart';
 import '../pages/activity_page.dart';
@@ -26,6 +27,13 @@ final appRouter = GoRouter(
   debugLogDiagnostics: false,
   initialLocation: Routes.home,
   routes: [
+    GoRoute(
+      path: Routes.paymentResult,
+      redirect: (context, state) =>
+          state.extra is PaymentResult ? null : Routes.home,
+      builder: (context, state) =>
+          PaymentResultPage(result: state.extra as PaymentResult),
+    ),
     GoRoute(
       path: Routes.assistant,
       builder: (context, state) => const AssistantPage(),
@@ -166,6 +174,7 @@ abstract final class Routes {
   static const account = '/account';
   static const accountEdit = '/account/edit';
   static const assistant = '/assistant';
+  static const paymentResult = '/payment-result';
   static const rating = '/rating';
   static const activity = '/activity';
   static const activityAchievements = '/activity/achievements';

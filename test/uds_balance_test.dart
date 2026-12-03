@@ -8,6 +8,70 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('A linked UDS card can be reset and linked with a fresh code', (
+    tester,
+  ) async {
+    var linked = true;
+    var deleteCalls = 0;
+    final api = HttpGameService(
+      baseUrl: Uri.parse('https://example.test/api/v1/game'),
+      accessToken: () => 'player-token',
+      client: MockClient((request) async {
+        expect(request.url.path, '/api/v1/game/uds/link');
+        expect(request.headers['Authorization'], 'Bearer player-token');
+        switch (request.method) {
+          case 'GET':
+            return http.Response(jsonEncode({'linked': linked}), 200);
+          case 'DELETE':
+            if (++deleteCalls == 1) return http.Response('', 503);
+            linked = false;
+            return http.Response('', 204);
+          case 'PUT':
+            expect(linked, isFalse);
+            expect(jsonDecode(request.body), {'code': '987654'});
+            linked = true;
+            return http.Response('{}', 200);
+          default:
+            throw StateError('Unexpected method: ${request.method}');
+        }
+      }),
+    );
+    addTearDown(api.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: UdsBalanceCard(api: api, profile: true)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final resetButton = find.text('Сбросить привязку UDS');
+
+    await tester.tap(resetButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+    expect(deleteCalls, 0);
+
+    for (final attempt in [1, 2]) {
+      await tester.tap(resetButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Сбросить'));
+      await tester.pumpAndSettle();
+      expect(deleteCalls, attempt);
+      if (attempt == 1) {
+        expect(find.text('Карта UDS привязана к профилю'), findsOneWidget);
+        expect(find.textContaining('Не удалось сбросить'), findsOneWidget);
+      }
+    }
+
+    expect(find.textContaining('Привязка сброшена'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '987654');
+    await tester.pump();
+    await tester.tap(find.text('Привязать карту для начислений'));
+    await tester.pumpAndSettle();
+    expect(find.text('Карта UDS привязана к профилю'), findsOneWidget);
+    expect(linked, isTrue);
+  });
+
   testWidgets('Fresh UDS code replaces an expired code and shows balance', (
     tester,
   ) async {

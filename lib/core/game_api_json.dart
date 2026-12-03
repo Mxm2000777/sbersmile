@@ -6,6 +6,37 @@ import 'models.dart';
 typedef _Json = Map<String, Object?>;
 
 abstract final class GameApiJson {
+  static PaymentResult paymentResult(Object? json) {
+    final envelope = json as _Json;
+    final data = envelope['summary'] as _Json;
+    return PaymentResult(
+      id: envelope.string('id'),
+      amountKopecks: data.integer('amount_kopecks'),
+      paidAt: DateTime.parse(data.string('paid_at')),
+      xpGained: data.integer('xp_gained'),
+      xp: data.integer('xp'),
+      level: data.integer('level'),
+      xpToNextLevel: data.integer('xp_to_next_level'),
+      streak: data.integer('streak'),
+      highlights: [
+        for (final item in (data['highlights'] as List<Object?>).cast<_Json>())
+          if (switch (item.string('kind')) {
+                'achievement' => PaymentHighlightKind.achievement,
+                'challenge' => PaymentHighlightKind.challenge,
+                'reward' => PaymentHighlightKind.reward,
+                _ => null,
+              }
+              case final kind?)
+            (
+              kind: kind,
+              title: item.string('title'),
+              detail: item.optionalString('detail'),
+              xp: item.integer('xp', fallback: 0),
+            ),
+      ],
+    );
+  }
+
   static AccountData account(Object? json) {
     final data = json as _Json;
     return AccountData(

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -34,6 +34,7 @@ class _HomePageState extends State<HomePage> {
   bool _loading = true;
   bool _petting = false;
   bool _requestingWebPush = false;
+  ValueListenable<int>? _viewedPayments;
   Timer? _petTimer;
 
   void _petCat() {
@@ -46,6 +47,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _viewedPayments?.removeListener(_load);
     _petTimer?.cancel();
     super.dispose();
   }
@@ -53,6 +55,10 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    if (GameService.instance case final HttpGameService service) {
+      _viewedPayments = service.viewedPayments;
+      _viewedPayments!.addListener(_load);
+    }
     _load(notify: false);
   }
 

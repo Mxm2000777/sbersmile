@@ -11,5 +11,7 @@ type ProcessedEvent struct {
 	AmountKopecks int64
 	XPGained      int64
 	UDSGiftStatus string `gorm:"size:16;not null;default:''"`
+	PaymentResult []byte
+	ResultSeenAt  *time.Time
 	CreatedAt     time.Time
 }

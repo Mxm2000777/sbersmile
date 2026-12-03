@@ -269,10 +269,7 @@ class _AccountPageState extends State<AccountPage> {
                     IconButton(
                       tooltip: 'Выйти из аккаунта',
                       icon: const Icon(Icons.logout),
-                      onPressed: () {
-                        context.go(Routes.home);
-                        signOut();
-                      },
+                      onPressed: signOut,
                     ),
                   IconButton(
                     tooltip: 'Настройки аккаунта',

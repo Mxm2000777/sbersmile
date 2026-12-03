@@ -8,6 +8,15 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /uds/link:
+    delete:
+      operationId: unlinkUdsCard
+      description: Remove the signed-in player's card link for the configured UDS partner.
+      responses:
+        '204':
+          description: Card link removed or already absent
+        default:
+          $ref: '#/components/responses/Error'
   /notifications/web-push/subscriptions:
     post:
       operationId: registerWebPush
@@ -73,6 +82,33 @@ paths:
                 required: [reply]
                 properties:
                   reply: {type: string}
+        default:
+          $ref: '#/components/responses/Error'
+  /payment-results/next:
+    get:
+      operationId: getNextPaymentResult
+      responses:
+        '200':
+          description: The player's oldest unseen smile payment result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '204':
+          description: No unseen result
+        default:
+          $ref: '#/components/responses/Error'
+  /payment-results/{id}/seen:
+    post:
+      operationId: markPaymentResultSeen
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string}
+      responses:
+        '204':
+          description: Result acknowledged
         default:
           $ref: '#/components/responses/Error'
   /profile:
@@ -377,6 +413,32 @@ components:
         avatar_emoji: {"type":"string"}
         avatar: {"type":"string","format":"byte","nullable":true}
         pending_payment_xp: {"type":"integer","minimum":0}
+    PaymentResult:
+      type: object
+      required: [id, summary]
+      properties:
+        id: {type: string}
+        summary:
+          type: object
+          required: [amount_kopecks, paid_at, xp_gained, xp, level, xp_to_next_level, streak, highlights]
+          properties:
+            amount_kopecks: {type: integer, minimum: 1}
+            paid_at: {type: string, format: date-time}
+            xp_gained: {type: integer}
+            xp: {type: integer}
+            level: {type: integer}
+            xp_to_next_level: {type: integer}
+            streak: {type: integer}
+            highlights:
+              type: array
+              items:
+                type: object
+                required: [kind, title]
+                properties:
+                  kind: {type: string, enum: [achievement, challenge, reward]}
+                  title: {type: string}
+                  detail: {type: string}
+                  xp: {type: integer}
     AccountInput:
       type: object
       required: ["name","email"]

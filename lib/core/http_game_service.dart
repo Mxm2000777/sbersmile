@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:http/http.dart' as http;
 
 import 'game_api_json.dart';
@@ -57,6 +58,9 @@ final class HttpGameService implements GameService {
   final FutureOr<String?> Function()? _accessToken;
   final Duration _timeout;
   final void Function()? onUnauthorized;
+  final _viewedPayments = ValueNotifier<int>(0);
+  ValueListenable<int> get viewedPayments => _viewedPayments;
+  bool _closed = false;
 
   static Uri _validateBaseUrl(Uri url) {
     if ((url.scheme != 'https' && url.scheme != 'http') ||
@@ -69,7 +73,25 @@ final class HttpGameService implements GameService {
     return url;
   }
 
-  void close() => _client.close();
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    _client.close();
+    _viewedPayments.dispose();
+  }
+
+  Future<PaymentResult?> getNextPaymentResult() => _request(
+    'GET',
+    ['payment-results', 'next'],
+    (json) => json == null ? null : GameApiJson.paymentResult(json),
+    emptyIsNull: true,
+    missingIsNull: true,
+  );
+
+  Future<void> markPaymentResultSeen(String id) async {
+    await _request('POST', ['payment-results', id, 'seen'], (_) {});
+    if (!_closed) _viewedPayments.value++;
+  }
 
   Future<bool> hasUdsLink() => _request('GET', [
     'uds',
@@ -78,6 +100,8 @@ final class HttpGameService implements GameService {
 
   Future<void> linkUds(String code) =>
       _request('PUT', ['uds', 'link'], (_) {}, body: {'code': code});
+
+  Future<void> unlinkUds() => _request('DELETE', ['uds', 'link'], (_) {});
 
   Future<(String, String)> udsBalance(String code) =>
       _request('POST', ['uds', 'balance'], (json) {

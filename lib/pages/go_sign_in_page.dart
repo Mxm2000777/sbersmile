@@ -1,5 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_router.dart';
 import '../core/app_theme.dart';
 import '../core/game_service.dart';
 import '../core/go_game.dart';
@@ -16,7 +22,18 @@ class GoSignInPage extends StatefulWidget {
     final session = context.findAncestorStateOfType<_GoSignInPageState>();
     final api = session?._api;
     if (session == null || api == null) return null;
-    return () => session._endSession(api);
+    return () async {
+      try {
+        await session._endSession(api);
+      } catch (_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Не удалось выйти. Попробуйте ещё раз.'),
+          ),
+        );
+      }
+    };
   }
 
   @override
@@ -24,26 +41,102 @@ class GoSignInPage extends StatefulWidget {
 }
 
 class _GoSignInPageState extends State<GoSignInPage> {
+  static const _storage = FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _name = TextEditingController();
   final _initialService = GameService.instance;
   HttpGameService? _api;
+  String? _storedSessionKey;
+  bool _restoring = true;
+  bool _endingSession = false;
   bool _register = false;
   bool _showForm = false;
   bool _busy = false;
   String? _message;
 
-  void _endSession(HttpGameService api, {String? message}) {
-    if (!mounted || _api != api) return;
-    api.close();
-    GameService.instance = _initialService;
-    setState(() {
-      _api = null;
-      _register = false;
-      _showForm = message != null;
-      _message = message;
-    });
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreSession());
+  }
+
+  String _sessionKey(Uri baseUrl) => 'sbersmile.player-session.v1:$baseUrl';
+
+  bool _isCurrentToken(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      final expiration = payload is Map ? payload['exp'] : null;
+      return expiration is int &&
+          expiration > DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      if (kIsWeb) return;
+      final baseUrl = goApiUri();
+      final key = _sessionKey(baseUrl);
+      final token = await _storage.read(key: key);
+      if (!mounted || token == null) return;
+      if (_isCurrentToken(token)) {
+        _startSession(baseUrl, token, storedKey: key);
+      } else {
+        await _storage.delete(key: key);
+      }
+    } catch (error) {
+      debugPrint('Could not restore player session: ${error.runtimeType}');
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  void _startSession(Uri baseUrl, String token, {String? storedKey}) {
+    late final HttpGameService api;
+    api = HttpGameService(
+      baseUrl: baseUrl,
+      accessToken: () => token,
+      onUnauthorized: () => unawaited(
+        _endSession(api, message: 'Сессия истекла. Войдите снова.'),
+      ),
+    );
+    _storedSessionKey = storedKey;
+    GameService.instance = _api = api;
+  }
+
+  Future<void> _endSession(HttpGameService api, {String? message}) async {
+    if (!mounted || _api != api || _endingSession) return;
+    _endingSession = true;
+    try {
+      if (_storedSessionKey case final key?) {
+        try {
+          await _storage.delete(key: key);
+        } catch (_) {
+          if (message == null) rethrow;
+        }
+      }
+      if (!mounted || _api != api) return;
+      api.close();
+      GameService.instance = _initialService;
+      appRouter.go(Routes.home);
+      setState(() {
+        _api = null;
+        _storedSessionKey = null;
+        _register = false;
+        _showForm = message != null;
+        _message = message;
+      });
+    } finally {
+      _endingSession = false;
+    }
   }
 
   void _backToOptions() {
@@ -112,14 +205,18 @@ class _GoSignInPageState extends State<GoSignInPage> {
         });
         return;
       }
-      late final HttpGameService api;
-      api = HttpGameService(
-        baseUrl: baseUrl,
-        accessToken: () => token,
-        onUnauthorized: () =>
-            _endSession(api, message: 'Сессия истекла. Войдите снова.'),
-      );
-      GameService.instance = _api = api;
+      String? storedKey;
+      if (!kIsWeb) {
+        final key = _sessionKey(baseUrl);
+        try {
+          await _storage.write(key: key, value: token);
+          storedKey = key;
+        } catch (error) {
+          debugPrint('Could not save player session: ${error.runtimeType}');
+        }
+      }
+      if (!mounted) return;
+      _startSession(baseUrl, token, storedKey: storedKey);
     } on GameApiException catch (error) {
       _message = switch ((error.failure, error.statusCode)) {
         (GameApiFailure.network, _) =>
@@ -173,7 +270,9 @@ class _GoSignInPageState extends State<GoSignInPage> {
           title: 'Сберсмайл',
           theme: AppTheme.light,
           debugShowCheckedModeBanner: false,
-          home: !_showForm
+          home: _restoring
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : !_showForm
               ? Scaffold(
                   backgroundColor: HomeColors.designBackground,
                   body: Builder(

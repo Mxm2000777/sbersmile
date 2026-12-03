@@ -63,6 +63,11 @@ func TestGameRoutePermissions(t *testing.T) {
 		{http.MethodGet, "/assistant", player, http.StatusOK},
 		{http.MethodPost, "/assistant", "", http.StatusUnauthorized},
 		{http.MethodPost, "/assistant", admin, http.StatusForbidden},
+		{http.MethodGet, "/payment-results/next", "", http.StatusUnauthorized},
+		{http.MethodPost, "/payment-results/1/seen", admin, http.StatusForbidden},
+		{http.MethodDelete, "/uds/link", "", http.StatusUnauthorized},
+		{http.MethodDelete, "/uds/link", admin, http.StatusForbidden},
+		{http.MethodDelete, "/uds/link", player, http.StatusServiceUnavailable},
 		{http.MethodPost, "/admin/confirmed-smile-payments", admin, http.StatusServiceUnavailable},
 		{http.MethodPost, "/admin/confirmed-smile-payments", player, http.StatusForbidden},
 	} {

@@ -1,14 +1,19 @@
 package gameapi
 
 import (
+	"crypto/sha256"
 	"errors"
+	"fmt"
+	"strings"
+
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"sbersmile/internal/gamification"
 	"sbersmile/internal/uds"
 	"sbersmile/models"
-	"strings"
 )
 
 type purchaseReceipt struct {
@@ -68,6 +73,13 @@ func (h *Handler) confirmedSmilePayment(partner *uds.Client) fiber.Handler {
 			return err
 		}
 		result, err := h.registerPurchase(c, partner, in)
+		if err == nil {
+			receiptKey := sha256.Sum256([]byte(in.Company + ":" + in.Receipt))
+			err = h.events.Handle(gamification.Event{
+				UserID: in.UserID, Category: gamification.CategoryPayment,
+				EventID: fmt.Sprintf("uds:%x", receiptKey), AmountKopecks: in.Amount,
+			})
+		}
 		return respond(c, result, err)
 	}
 }

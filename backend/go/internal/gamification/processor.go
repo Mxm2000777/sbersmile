@@ -1,6 +1,7 @@
 package gamification
 
 import (
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -53,27 +54,43 @@ func (p *Processor) Handle(e Event) error {
 		if err := tx.Select("xp").First(&before, e.UserID).Error; err != nil {
 			return err
 		}
-		if _, err := p.achievements.OnEventInTx(tx, e.UserID, e.Category, streak); err != nil {
+		unlocked, err := p.achievements.OnEventInTx(tx, e.UserID, e.Category, streak)
+		if err != nil {
 			return err
 		}
 		if e.Category == CategoryPayment {
-			if _, err := p.achievements.OnEventInTx(tx, e.UserID, CategoryStreak, streak); err != nil {
+			streakAchievements, err := p.achievements.OnEventInTx(tx, e.UserID, CategoryStreak, streak)
+			if err != nil {
 				return err
 			}
+			unlocked = append(unlocked, streakAchievements...)
 		}
-		if _, err := p.challenges.OnEventInTx(tx, e.UserID, e.Category, e.At); err != nil {
+		completed, err := p.challenges.OnEventInTx(tx, e.UserID, e.Category, e.At)
+		if err != nil {
 			return err
 		}
 		if e.EventID == "" {
 			return nil
 		}
 		var after models.User
-		if err := tx.Select("xp").First(&after, e.UserID).Error; err != nil {
+		if err := tx.Select("xp", "level").First(&after, e.UserID).Error; err != nil {
 			return err
+		}
+		gained := after.XP - before.XP
+		fields := map[string]any{"xp_gained": gained}
+		if e.Category == CategoryPayment && e.AmountKopecks > 0 {
+			result, err := summarizePayment(tx, e, after, streak, gained, unlocked, completed)
+			if err != nil {
+				return err
+			}
+			fields["payment_result"], err = json.Marshal(result)
+			if err != nil {
+				return err
+			}
 		}
 		return tx.Model(&models.ProcessedEvent{}).
 			Where("event_id = ? AND category = ? AND user_id = ?", e.EventID, e.Category, e.UserID).
-			Update("xp_gained", after.XP-before.XP).Error
+			Updates(fields).Error
 	})
 }
 
@@ -82,7 +99,7 @@ func markIfNew(tx *gorm.DB, e Event) (bool, error) {
 		return false, nil
 	}
 	res := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&models.ProcessedEvent{
-		EventID: e.EventID, Category: e.Category, UserID: e.UserID, AmountKopecks: e.AmountKopecks,
+		EventID: e.EventID, Category: e.Category, UserID: e.UserID, AmountKopecks: e.AmountKopecks, CreatedAt: e.At,
 	})
 	if res.Error != nil {
 		return false, res.Error

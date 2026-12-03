@@ -75,6 +75,51 @@ class _UdsBalanceCardState extends State<UdsBalanceCard> {
     }
   }
 
+  Future<void> _unlink() async {
+    if (_busy || !_linked) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Сбросить привязку UDS?'),
+        content: const Text(
+          'Чтобы снова получать начисления на карту, введите свежий код UDS.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Сбросить'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _busy) return;
+    setState(() {
+      _busy = true;
+      _result = null;
+    });
+    try {
+      await widget.api.unlinkUds();
+      if (!mounted) return;
+      _code.clear();
+      setState(() {
+        _linked = false;
+        _result = 'Привязка сброшена. Введите свежий код UDS.';
+      });
+    } on GameApiException {
+      if (mounted) {
+        setState(() {
+          _result = 'Не удалось сбросить привязку UDS. Попробуйте ещё раз.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -87,7 +132,13 @@ class _UdsBalanceCardState extends State<UdsBalanceCard> {
             'Карта партнёра UDS',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          if (_linked) const Text('Карта UDS привязана к профилю'),
+          if (_linked) ...[
+            const Text('Карта UDS привязана к профилю'),
+            TextButton(
+              onPressed: _busy ? null : _unlink,
+              child: Text(_busy ? 'Сбрасываем…' : 'Сбросить привязку UDS'),
+            ),
+          ],
           if (!_linked)
             TextField(
               controller: _code,

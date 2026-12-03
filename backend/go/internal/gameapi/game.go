@@ -94,6 +94,17 @@ func (h *Handler) Register(r fiber.Router, partner *uds.Client, metrics fiber.Ha
 	}
 	r.Post("/uds/balance", requirePlayer, lookup)
 	r.Put("/uds/link", requirePlayer, lookup)
+	r.Delete("/uds/link", requirePlayer, func(c fiber.Ctx) error {
+		if partner == nil {
+			return fiber.ErrServiceUnavailable
+		}
+		if err := h.db.WithContext(c.Context()).
+			Where("user_id = ? AND company = ?", session.Current(c).UserID, partner.CompanyID()).
+			Delete(&models.UdsLink{}).Error; err != nil {
+			return err
+		}
+		return c.SendStatus(fiber.StatusNoContent)
+	})
 	r.Get("/uds/link", requirePlayer, func(c fiber.Ctx) error {
 		if partner == nil {
 			return fiber.ErrServiceUnavailable
@@ -103,6 +114,8 @@ func (h *Handler) Register(r fiber.Router, partner *uds.Client, metrics fiber.Ha
 		return respond(c, fiber.Map{"linked": count > 0}, err)
 	})
 	r.Get("/streak", requirePlayer, h.streak)
+	r.Get("/payment-results/next", requirePlayer, h.nextPaymentResult)
+	r.Post("/payment-results/:id/seen", requirePlayer, h.markPaymentResultSeen)
 	r.Get("/account", requirePlayer, h.account)
 	r.Put("/account", requirePlayer, h.updateAccount)
 	r.Put("/account/avatar", requirePlayer, h.setAvatar)
@@ -272,7 +285,28 @@ func (h *Handler) streak(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(streakData(player, time.Now()))
+	now := time.Now()
+	start := time.Date(now.Year()-1, now.Month(), 1, 0, 0, 0, 0, now.Location())
+	var history []time.Time
+	if err := h.db.WithContext(c.Context()).Model(&models.ProcessedEvent{}).
+		Where("user_id = ? AND category = ? AND created_at >= ? AND created_at <= ?", player.ID, gamification.CategoryPayment, start, now).
+		Order("created_at ASC").Pluck("created_at", &history).Error; err != nil {
+		return err
+	}
+	data := streakData(player, now)
+	data["payment_dates"] = paymentDays(history, now.Location())
+	return c.JSON(data)
+}
+
+func paymentDays(history []time.Time, location *time.Location) []string {
+	dates := make([]string, 0)
+	for _, occurred := range history {
+		day := occurred.In(location).Format(time.DateOnly)
+		if len(dates) == 0 || dates[len(dates)-1] != day {
+			dates = append(dates, day)
+		}
+	}
+	return dates
 }
 
 func achievementData(entry achievement.AchievementWithProgress) fiber.Map {
