@@ -7,9 +7,29 @@ import 'package:hti8/core/smile_stores.dart';
 import 'package:hti8/main.dart';
 import 'package:hti8/pages/smile_payment_page.dart';
 import 'package:hti8/pages/stores_map_page.dart';
+import 'package:hti8/widgets/sber_cat.dart';
+import 'package:hti8/widgets/smile_store_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('A WebView failure keeps demo points selectable', (tester) async {
+    SmileStore? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SmileStoreMap(
+            stores: smileStores,
+            onSelected: (store) => selected = store,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Повторить загрузку карты'), findsOneWidget);
+    await tester.tap(find.text(smileStores.first.name));
+    expect(selected, same(smileStores.first));
+  });
+
   testWidgets('New home opens the smile payment guide and the stores map', (
     tester,
   ) async {
@@ -28,11 +48,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Уровень 1'), findsOneWidget);
     expect(find.text('Добро пожаловать!'), findsOneWidget);
+    expect(tester.widget<SberCat>(find.byType(SberCat)).pose, SberCatPose.idle);
 
     await tester.tap(find.text('Погладь меня\nя мурлычу'));
     await tester.pump();
     expect(find.text('Мрр-мрр... Спасибо!'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    expect(
+      tester.widget<SberCat>(find.byType(SberCat)).pose,
+      SberCatPose.petting,
+    );
+    await tester.pump(SberCat.pettingDuration);
     expect(find.text('Погладь меня\nя мурлычу'), findsOneWidget);
 
     await tester.tap(find.text('Подключить'));
@@ -55,7 +80,15 @@ void main() {
     );
     expect(store.toJson()['latitude'], 62.0272);
     expect(store.toJson()['longitude'], 129.7322);
-    expect(smileStores, isEmpty);
+    expect(smileStores, hasLength(greaterThanOrEqualTo(15)));
+    expect(
+      smileStores.map((store) => store.id).toSet(),
+      hasLength(smileStores.length),
+    );
+    expect(
+      smileStores.map((store) => (store.latitude, store.longitude)).toSet(),
+      hasLength(smileStores.length),
+    );
   });
 
   testWidgets('Home opens stores page and back returns home on desktop', (
@@ -79,7 +112,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(StoresMapPage), findsOneWidget);
     expect(
-      find.text('Якутск · Список магазинов пока пополняется'),
+      find.text('Якутск · Демо-точек: ${smileStores.length}'),
       findsOneWidget,
     );
     expect(

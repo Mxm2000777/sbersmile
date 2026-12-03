@@ -1,52 +1,66 @@
 import 'package:material_ui/material_ui.dart';
 
-class SberCat extends StatelessWidget {
-  const SberCat({super.key, required this.message, this.onPet});
+enum SberCatPose { idle, petting, signIn }
 
-  // Add the finished illustration to pubspec.yaml and set its asset path here.
-  static const String? _imageAsset = null;
+class SberCat extends StatelessWidget {
+  const SberCat({
+    super.key,
+    required this.message,
+    this.pose = SberCatPose.idle,
+    this.onPet,
+  });
+
+  static const pettingDuration = Duration(milliseconds: 5200);
 
   final String message;
+  final SberCatPose pose;
   final VoidCallback? onPet;
 
   @override
   Widget build(BuildContext context) {
-    final asset = _imageAsset;
+    final asset = switch (pose) {
+      SberCatPose.idle => 'assets/cats/idle.webp',
+      SberCatPose.petting => 'assets/cats/petting.webp',
+      SberCatPose.signIn => 'assets/cats/sign-in.webp',
+    };
     final content = SizedBox(
       width: 280,
-      height: 240,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (asset != null)
-            Image.asset(asset, width: 144, height: 188, fit: BoxFit.contain),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 24,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF078D24),
-                  borderRadius: BorderRadius.circular(14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFF078D24),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  child: Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      height: 1.05,
-                    ),
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    height: 1.05,
                   ),
                 ),
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              asset,
+              height: pose == SberCatPose.signIn ? 206 : 168,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
             ),
           ),
         ],

@@ -72,24 +72,13 @@ class HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text.rich(
-                const TextSpan(
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: 'Sber',
-                      style: TextStyle(color: HomeColors.textPrimary),
-                    ),
-                    TextSpan(
-                      text: 'Smile',
-                      style: TextStyle(color: HomeColors.sberGreen),
-                    ),
-                  ],
-                ),
+              Image.asset(
+                'assets/sbersmile-wordmark.png',
+                width: 144,
+                height: 42,
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.contain,
+                semanticLabel: 'СберУлыбка',
               ),
               const SizedBox(height: 1),
               Text(

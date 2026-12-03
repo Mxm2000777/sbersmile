@@ -50,9 +50,7 @@ class _StoresMapPageState extends State<StoresMapPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: Text(
-                  smileStores.isEmpty
-                      ? 'Якутск · Список магазинов пока пополняется'
-                      : 'Якутск · Мест с оплатой улыбкой: ${smileStores.length}',
+                  'Якутск · Демо-точек: ${smileStores.length}',
                   style: const TextStyle(color: HomeColors.textSecondary),
                 ),
               ),
@@ -82,7 +80,7 @@ class _StoresMapPageState extends State<StoresMapPage> {
                       color: HomeColors.sberGreen,
                     ),
                     title: Text(store.name),
-                    subtitle: Text('${store.address}\nЕсть оплата улыбкой'),
+                    subtitle: Text('${store.address}\nДемонстрационная точка'),
                     isThreeLine: true,
                     trailing: IconButton(
                       tooltip: 'Закрыть карточку магазина',

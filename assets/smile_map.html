@@ -10,15 +10,19 @@
   </style>
 </head>
 <body>
-  <div id="map" role="application" aria-label="Карта магазинов Якутска с оплатой улыбкой"></div>
+  <div id="map" role="application" aria-label="Карта демонстрационных точек в Якутске"></div>
   <script>
     const config = __MAP_CONFIG__;
-    function notify(type, id) {
-      SmileMap.postMessage(JSON.stringify({ type, id }));
+    function notify(type, details = {}) {
+      SmileMap.postMessage(JSON.stringify({ type, ...details }));
     }
-    function mapFailed() { notify('error'); }
+    function mapFailed(reason) { notify('error', { reason }); }
     function initMap() {
       try {
+        if (!mapgl.isSupported({ failIfMajorPerformanceCaveat: false })) {
+          mapFailed('webgl');
+          return;
+        }
         const map = new mapgl.Map('map', {
           key: config.key,
           center: [129.7322, 62.0272], // Якутск: долгота, широта.
@@ -26,9 +30,8 @@
           lang: 'ru',
           enableTrackResize: true,
         });
-        map.on('idle', () => notify('ready'));
-        map.on('styleloaderror', mapFailed);
-        map.on('error', mapFailed);
+        map.once('idle', () => notify('ready'));
+        map.on('styleloaderror', () => mapFailed('style'));
         const icon = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
           '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 40 48">' +
           '<path fill="#21a038" stroke="white" stroke-width="2" d="M20 47C16 40 1 29 1 20a19 19 0 1 1 38 0c0 9-15 20-19 27Z"/>' +
@@ -42,11 +45,11 @@
             size: [40, 48],
             anchor: [20, 48],
           });
-          marker.on('click', () => notify('select', store.id));
+          marker.on('click', () => notify('select', { id: store.id }));
         });
-      } catch (_) { mapFailed(); }
+      } catch (_) { mapFailed('initialization'); }
     }
   </script>
-  <script src="https://mapgl.2gis.com/api/js/v1?callback=initMap" async defer onerror="mapFailed()"></script>
+  <script src="https://mapgl.2gis.com/api/js/v1?callback=initMap" async defer onerror="mapFailed('script')"></script>
 </body>
 </html>

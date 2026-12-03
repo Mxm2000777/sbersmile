@@ -26,7 +26,7 @@ class _SmileStoreMapState extends State<SmileStoreMap> {
   WebViewController? _controller;
   Timer? _timeout;
   bool _loading = true;
-  bool _error = false;
+  String? _errorMessage;
   int _loadId = 0;
 
   @override
@@ -41,13 +41,20 @@ class _SmileStoreMapState extends State<SmileStoreMap> {
     setState(() {
       _controller = null;
       _loading = true;
-      _error = false;
+      _errorMessage = null;
     });
-    void fail() {
+    void fail([String? reason]) {
       if (!mounted || loadId != _loadId) return;
       _timeout?.cancel();
       setState(() {
-        _error = true;
+        _errorMessage = switch (reason) {
+          'webgl' => 'На этом устройстве WebView не поддерживает карту 2ГИС.',
+          'style' => '2ГИС не загрузил оформление карты.',
+          'script' => 'Не удалось загрузить библиотеку 2ГИС.',
+          'timeout' => 'Карта 2ГИС не ответила вовремя.',
+          _ => 'Не удалось открыть карту 2ГИС.',
+        };
+        _controller = null;
         _loading = false;
       });
     }
@@ -64,7 +71,7 @@ class _SmileStoreMapState extends State<SmileStoreMap> {
       await controller.addJavaScriptChannel(
         'SmileMap',
         onMessageReceived: (message) {
-          if (!mounted || loadId != _loadId || _error) return;
+          if (!mounted || loadId != _loadId || _errorMessage != null) return;
           try {
             final data = jsonDecode(message.message) as Map<String, dynamic>;
             switch (data['type']) {
@@ -72,7 +79,8 @@ class _SmileStoreMapState extends State<SmileStoreMap> {
                 _timeout?.cancel();
                 if (_loading) setState(() => _loading = false);
               case 'error':
-                fail();
+                final reason = data['reason'];
+                fail(reason is String ? reason : null);
               case 'select':
                 for (final store in widget.stores) {
                   if (store.id == data['id']) {
@@ -95,7 +103,7 @@ class _SmileStoreMapState extends State<SmileStoreMap> {
       );
       if (!mounted || loadId != _loadId) return;
       setState(() => _controller = controller);
-      _timeout = Timer(const Duration(seconds: 30), fail);
+      _timeout = Timer(const Duration(seconds: 12), () => fail('timeout'));
       await controller.loadHtmlString(
         template.replaceFirst('__MAP_CONFIG__', config),
       );
@@ -112,33 +120,32 @@ class _SmileStoreMapState extends State<SmileStoreMap> {
 
   @override
   Widget build(BuildContext context) {
-    if (_error) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.map_outlined,
-                size: 48,
-                color: HomeColors.textSecondary,
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Не удалось загрузить карту',
-                style: TextStyle(fontSize: 18),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Проверьте подключение к интернету и попробуйте ещё раз.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              TextButton(onPressed: _load, child: const Text('Повторить')),
-            ],
+    if (_errorMessage case final message?) {
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(message, textAlign: TextAlign.center),
           ),
-        ),
+          TextButton(
+            onPressed: _load,
+            child: const Text('Повторить загрузку карты'),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: widget.stores.length,
+              itemBuilder: (context, index) {
+                final store = widget.stores[index];
+                return ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: Text(store.name),
+                  subtitle: Text(store.address),
+                  onTap: () => widget.onSelected(store),
+                );
+              },
+            ),
+          ),
+        ],
       );
     }
     return Stack(
