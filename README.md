@@ -31,8 +31,8 @@
 
 [Инструкция локального запуска](backend/README.md) описывает Firebase
 Emulator Suite, подключение Flutter и запуск отдельного входа в админку.
-На Android-эмуляторе обычный `flutter run` использует локальный Go API
-на порту 3000. Для запуска с Firebase укажи `--dart-define=GO_API_BASE_URL=`.
+Обычный `flutter run` на Android использует Go API на Amvera.
+Для запуска с Firebase укажи `--dart-define=GO_API_BASE_URL=`.
 
 ## Как открыть Go-админку
 
@@ -64,15 +64,22 @@ Emulator Suite, подключение Flutter и запуск отдельно�
 
 ## Исходный контракт HTTP API
 
-Go-бэкенд нужно запустить перед Flutter. На Android-эмуляторе его адрес
-уже задан:
+Обычный запуск на Android подключается к
+`https://sbersmile-panpun.msk1.amvera.tech/api/v1/game`:
 
 ```powershell
 flutter run -d emulator-5554
 ```
 
-Для удалённого Go API укажи его HTTPS-адрес в `GO_API_BASE_URL`. Go-режим
-показывает форму входа и регистрации и держит JWT в памяти.
+Для работы с локальным Go API сначала запусти сервер на порту 3000,
+затем явно укажи адрес эмулятора:
+
+```powershell
+flutter run -d emulator-5554 --dart-define=GO_API_BASE_URL=http://10.0.2.2:3000/api/v1/game
+```
+
+Для другого удалённого Go API укажи его HTTPS-адрес в `GO_API_BASE_URL`.
+Go-режим показывает форму входа и регистрации и держит JWT в памяти.
 
 [OpenAPI-контракт](openapi.yaml) описывает маршруты и JSON, которые ожидает
 Flutter. Примеры ниже относятся к подключению HTTP-адаптера. Для Firebase

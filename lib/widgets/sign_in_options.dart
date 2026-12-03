@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
+import 'sber_cat.dart';
 
 class SignInOptions extends StatelessWidget {
   const SignInOptions({
@@ -36,7 +37,10 @@ class SignInOptions extends StatelessWidget {
                       ),
                     ),
                   SizedBox(height: gap),
-                  const _ProfileIllustration(),
+                  const SberCat(
+                    message: 'Выбери способ входа',
+                    pose: SberCatPose.signIn,
+                  ),
                   SizedBox(height: gap),
                   Row(
                     children: [
@@ -125,32 +129,4 @@ class _SignInTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ProfileIllustration extends StatelessWidget {
-  const _ProfileIllustration();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Выбери способ входа',
-    image: true,
-    child: const SizedBox(
-      width: 280,
-      height: 254,
-      child: Stack(
-        children: [
-          Positioned(
-            left: -55,
-            top: -202,
-            width: 390,
-            height: 874,
-            child: Image(
-              image: AssetImage('assets/profile-entry.png'),
-              excludeFromSemantics: true,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

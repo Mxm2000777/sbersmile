@@ -115,11 +115,22 @@ class _GoSignInPageState extends State<GoSignInPage> {
       );
       GameService.instance = _api = api;
     } on GameApiException catch (error) {
-      _message = switch (error.statusCode) {
-        401 => 'Проверьте почту и пароль.',
-        409 => 'Аккаунт уже существует. Войдите с паролем.',
-        429 => 'Слишком много попыток. Попробуйте через минуту.',
-        _ => 'Не удалось войти. Проверьте данные и доступность API.',
+      _message = switch ((error.failure, error.statusCode)) {
+        (GameApiFailure.network, _) =>
+          'Нет соединения с сервером. Проверьте интернет и повторите.',
+        (GameApiFailure.timeout, _) =>
+          'Сервер не ответил вовремя. Попробуйте ещё раз.',
+        (GameApiFailure.invalidResponse, _) =>
+          'Сервер вернул неожиданный ответ. Попробуйте позже.',
+        (_, 400) when _register =>
+          'Проверьте имя, почту и пароль для регистрации.',
+        (_, 401) => 'Проверьте почту и пароль.',
+        (_, 409) => 'Аккаунт уже существует. Войдите с паролем.',
+        (_, 429) => 'Слишком много попыток. Попробуйте через минуту.',
+        (_, final status?) when status >= 500 =>
+          'Сервис временно недоступен (HTTP $status). Попробуйте позже.',
+        (_, final status?) => 'Запрос не выполнен (HTTP $status).',
+        _ => 'Запрос не выполнен. Попробуйте ещё раз.',
       };
     } on StateError {
       _message =

@@ -36,7 +36,7 @@ class _HomePageState extends State<HomePage> {
   void _petCat() {
     _petTimer?.cancel();
     setState(() => _petting = true);
-    _petTimer = Timer(const Duration(seconds: 2), () {
+    _petTimer = Timer(SberCat.pettingDuration, () {
       setState(() => _petting = false);
     });
   }
@@ -182,6 +182,7 @@ class _HomePageState extends State<HomePage> {
     final isNew = d.profile.totalPayments == 0;
     final cat = SberCat(
       message: _petting ? 'Мрр-мрр... Спасибо!' : 'Погладь меня\nя мурлычу',
+      pose: _petting ? SberCatPose.petting : SberCatPose.idle,
       onPet: _petCat,
     );
 
@@ -205,21 +206,16 @@ class _HomePageState extends State<HomePage> {
               onNotificationTap: _notifications,
             ),
             const SizedBox(height: 30),
+            Center(child: cat),
+            const SizedBox(height: 14),
             if (isNew)
-              Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  cat,
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 158, 16, 0),
-                    child: HomeConnectCard(
-                      onConnectTap: () => context.push(Routes.smilePayment),
-                    ),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: HomeConnectCard(
+                  onConnectTap: () => context.push(Routes.smilePayment),
+                ),
               )
             else ...[
-              Center(child: cat),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: _petting ? 16 : 0),
                 child: Material(

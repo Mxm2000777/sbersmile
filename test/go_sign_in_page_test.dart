@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hti8/pages/go_sign_in_page.dart';
+import 'package:hti8/widgets/sber_cat.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -9,6 +10,10 @@ void main() {
     await tester.pumpWidget(const GoSignInPage(app: SizedBox.shrink()));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
+    expect(
+      tester.widget<SberCat>(find.byType(SberCat)).pose,
+      SberCatPose.signIn,
+    );
 
     await tester.tap(find.text('Войти\nпо номеру карты'));
     await tester.pumpAndSettle();
