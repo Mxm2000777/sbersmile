@@ -9,6 +9,14 @@ import 'models.dart';
 
 enum GameApiFailure { network, timeout, invalidResponse, http }
 
+typedef AdminMetrics = ({
+  int mau,
+  double? retentionD7,
+  double? retentionD30,
+  double? smileShare,
+  double? engagement,
+});
+
 final class GameApiException implements Exception {
   const GameApiException(this.failure, {this.statusCode, this.code});
 
@@ -85,11 +93,24 @@ final class HttpGameService implements GameService {
   Future<void> publishDemoChallenge(Map<String, Object?> challenge) =>
       _request('POST', ['admin', 'challenges'], (_) {}, body: challenge);
 
+  Future<AdminMetrics> getAdminMetrics({String? userId}) =>
+      _request('GET', ['admin', 'metrics', ?userId], (json) {
+        final data = json as Map<String, Object?>;
+        return (
+          mau: data['mau'] as int,
+          retentionD7: (data['retention_d7'] as num?)?.toDouble(),
+          retentionD30: (data['retention_d30'] as num?)?.toDouble(),
+          smileShare: (data['smile_share'] as num?)?.toDouble(),
+          engagement: (data['engagement'] as num?)?.toDouble(),
+        );
+      });
+
   Future<(int, int, int, String?)> simulateDemoPayment({
     required String userId,
     required String eventId,
     required int amountKopecks,
     bool sendUds = false,
+    bool otherPayment = false,
   }) => _request(
     'POST',
     ['admin', 'test-payments'],
@@ -109,6 +130,7 @@ final class HttpGameService implements GameService {
       'event_id': eventId,
       'amount_kopecks': amountKopecks,
       if (sendUds) 'send_uds_gift': true,
+      if (otherPayment) 'other_payment': true,
     },
   );
 

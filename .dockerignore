@@ -1,0 +1,12 @@
+.git
+.worktrees
+.dart_tool
+build
+**/.local
+**/.env
+**/.env.*
+**/*.dpapi
+**/*.pem
+**/*.key
+**/node_modules
+**/secrets
