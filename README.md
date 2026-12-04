@@ -1,5 +1,8 @@
 # Сберсмайл
 
+Ссылка на сайт: [sbersmile-panpun.msk1.amvera.tech](https://sbersmile-panpun.msk1.amvera.tech/)
+Ссылка на сайт-админку: https://sbersmile-panpun.msk1.amvera.tech/admin/
+
 Хакатонный прототип программы лояльности для оплаты улыбкой. В репозитории есть мобильное приложение, лендинг и веб-админка, которая имитирует кассу и показывает метрики.
 
 [Лендинг](https://sbersmile-panpun.msk1.amvera.tech/) · [Скачать APK](https://sbersmile-panpun.msk1.amvera.tech/sbersmile.apk) · [Админка](https://sbersmile-panpun.msk1.amvera.tech/admin/) · [Технологический стек](docs/stack.md)
