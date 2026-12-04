@@ -537,6 +537,7 @@ components:
         description: {"type":"string"}
         emoji: {"type":"string"}
         icon: {"type":"string","enum":["","calendar","fire","cart","bolt","rocket","clock","star","medal"]}
+        icon_color: {"type":"string","enum":["","blue","green","purple","orange"]}
         progress: {"type":"number","minimum":0,"maximum":1}
         joined: {"type":"boolean"}
         xp_reward: {"type":"integer","minimum":0}

@@ -5,7 +5,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hti8/core/go_game.dart';
 import 'package:hti8/pages/go_sign_in_page.dart';
-import 'package:hti8/widgets/sber_cat.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -43,7 +42,7 @@ void main() {
     await tester.tap(find.text('Выйти из аккаунта'));
     await tester.pumpAndSettle();
     expect(await const FlutterSecureStorage().read(key: key), isNull);
-    expect(find.text('Войти\nпо логину'), findsOneWidget);
+    expect(find.text('Войти по логину'), findsOneWidget);
   });
 
   test(
@@ -71,12 +70,11 @@ void main() {
     await tester.pumpWidget(const GoSignInPage(app: SizedBox.shrink()));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
-    expect(
-      tester.widget<SberCat>(find.byType(SberCat)).pose,
-      SberCatPose.signIn,
-    );
+    expect(find.text('Вход в Сберсмайл'), findsOneWidget);
+    final mascot = tester.widget<Image>(find.byType(Image));
+    expect((mascot.image as AssetImage).assetName, 'assets/admin-cat.png');
 
-    await tester.tap(find.text('Войти\nпо номеру карты'));
+    await tester.tap(find.text('Войти по номеру карты'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('Вход по карте пока недоступен'),
@@ -85,15 +83,42 @@ void main() {
     await tester.tap(find.text('Закрыть'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Войти\nпо логину'));
+    await tester.tap(find.text('Войти по логину'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(2));
+    await tester.ensureVisible(find.text('Регистрация'));
     await tester.tap(find.text('Регистрация'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.text('Создать аккаунт'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Назад'));
     await tester.pumpAndSettle();
-    expect(find.text('Войти\nпо логину'), findsOneWidget);
+    expect(find.text('Войти по логину'), findsOneWidget);
+  });
+
+  testWidgets('Direct registration remains usable with the keyboard open', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const GoSignInPage(app: SizedBox.shrink()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Создать аккаунт'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(3));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+
+    final submit = find.text('Зарегистрироваться');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.text('Введите email'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

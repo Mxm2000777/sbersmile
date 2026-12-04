@@ -19,6 +19,8 @@ typedef AdminMetrics = ({
   double? engagement,
 });
 
+typedef AdminDemoUser = ({String name, String? login, int? level, int? xp});
+
 final class GameApiException implements Exception {
   const GameApiException(this.failure, {this.statusCode, this.code});
 
@@ -118,14 +120,19 @@ final class HttpGameService implements GameService {
     return (session['access_token'] as String, session['role'] as String);
   }, body: {'login': email, 'password': password, 'name': ?name});
 
-  Future<Map<String, String>> getDemoUsers() => _request(
-    'GET',
-    ['admin', 'users'],
-    (json) => {
-      for (final user in json as List<Object?>)
-        (user as Map<String, Object?>)['id'] as String: user['name'] as String,
-    },
-  );
+  Future<Map<String, AdminDemoUser>> getDemoUsers() =>
+      _request('GET', ['admin', 'users'], (json) {
+        final users = (json as List<Object?>).cast<Map<String, Object?>>();
+        return {
+          for (final user in users)
+            user['id'] as String: (
+              name: user['name'] as String,
+              login: user['external_id'] as String?,
+              level: user['level'] as int?,
+              xp: user['xp'] as int?,
+            ),
+        };
+      });
 
   Future<void> publishDemoChallenge(Map<String, Object?> challenge) =>
       _request('POST', ['admin', 'challenges'], (_) {}, body: challenge);

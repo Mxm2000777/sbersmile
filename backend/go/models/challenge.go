@@ -10,6 +10,7 @@ type Challenge struct {
 	Name        string `gorm:"size:200"`
 	Description string `gorm:"size:1000"`
 	Icon        string `gorm:"size:16;not null;default:''"`
+	IconColor   string `gorm:"size:16;not null;default:''"`
 
 	// Базовая цель. Для командных умножается на TeamCoefficient(teamSizeAtStart).
 	TargetCount int    `gorm:"default:1"`
@@ -24,6 +25,15 @@ type Challenge struct {
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+func ValidChallengeIconColor(color string) bool {
+	switch color {
+	case "", "blue", "green", "purple", "orange":
+		return true
+	default:
+		return false
+	}
 }
 
 // Active — идёт ли челлендж в момент at.

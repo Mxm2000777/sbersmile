@@ -316,7 +316,12 @@ func achievementData(entry achievement.AchievementWithProgress) fiber.Map {
 		progress = target
 	}
 	category := entry.Category
-	if category == "streak" {
+	switch {
+	case entry.Code == "fifty-payments":
+		category = "crown"
+	case entry.Code == "gourmet":
+		category = "cart"
+	case category == "streak":
 		category = "fire"
 	}
 	return fiber.Map{"id": idString(entry.ID), "title": entry.Name, "description": entry.Description,
@@ -429,7 +434,8 @@ func (h *Handler) listChallenges(c fiber.Ctx) error {
 		}
 		completed := entry.CompletedAt != nil
 		out = append(out, fiber.Map{"id": idString(ch.ID), "title": ch.Name, "description": ch.Description, "icon": ch.Icon,
-			"progress": float64(min(entry.Progress, target)) / float64(target), "joined": joined, "completed": completed,
+			"icon_color": ch.IconColor,
+			"progress":   float64(min(entry.Progress, target)) / float64(target), "joined": joined, "completed": completed,
 			"expired": !completed && now.After(ch.EndsAt), "expires_at": ch.EndsAt, "payment_target": target,
 			"xp_reward": ch.XPReward, "reward_title": rewardTitle(ch)})
 	}
@@ -557,12 +563,13 @@ func (h *Handler) leaderboard(c fiber.Ctx) error {
 
 func (h *Handler) adminUsers(c fiber.Ctx) error {
 	var users []models.User
-	if err := h.db.Order("id DESC").Limit(100).Find(&users).Error; err != nil {
+	if err := h.db.Select("id", "username", "external_id", "level", "xp").Order("id DESC").Limit(100).Find(&users).Error; err != nil {
 		return err
 	}
 	result := make([]fiber.Map, 0, len(users))
 	for _, u := range users {
-		result = append(result, fiber.Map{"id": idString(u.ID), "name": u.Username})
+		result = append(result, fiber.Map{"id": idString(u.ID), "name": u.Username,
+			"external_id": u.ExternalID, "level": u.Level, "xp": u.XP})
 	}
 	return c.JSON(result)
 }
@@ -572,6 +579,7 @@ func (h *Handler) publishChallenge(c fiber.Ctx) error {
 		Title       string    `json:"title"`
 		Description string    `json:"description"`
 		Icon        string    `json:"icon"`
+		IconColor   string    `json:"icon_color"`
 		Reward      string    `json:"reward_title"`
 		Target      int       `json:"payment_target"`
 		XP          int       `json:"xp_reward"`
@@ -585,6 +593,9 @@ func (h *Handler) publishChallenge(c fiber.Ctx) error {
 	default:
 		return fiber.NewError(fiber.StatusBadRequest, "invalid challenge icon")
 	}
+	if !models.ValidChallengeIconColor(req.IconColor) {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid challenge icon color")
+	}
 	now := time.Now()
 	name := strings.TrimSpace(req.Title)
 	reward := strings.TrimSpace(req.Reward)
@@ -593,7 +604,7 @@ func (h *Handler) publishChallenge(c fiber.Ctx) error {
 		req.XP < 0 || req.XP > 1000 || !req.Expires.After(now) {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid challenge")
 	}
-	ch := models.Challenge{Code: rand.Text(), Name: name, Description: req.Description, Icon: req.Icon, Category: gamification.CategoryPayment,
+	ch := models.Challenge{Code: rand.Text(), Name: name, Description: req.Description, Icon: req.Icon, IconColor: req.IconColor, Category: gamification.CategoryPayment,
 		RewardTitle: reward, HasReward: reward != "", XPReward: req.XP, TargetCount: req.Target, StartsAt: now, EndsAt: req.Expires}
 	if err := h.db.Create(&ch).Error; err != nil {
 		return err
@@ -677,6 +688,7 @@ func SeedAchievements(db *gorm.DB) error {
 		{Code: "first-five", Category: "payment", Name: "Первые пять", Description: "5 оплат улыбкой", TargetCount: 5, XPReward: 100},
 		{Code: "ten-payments", Category: "payment", Name: "Десять улыбок", Description: "10 оплат улыбкой", TargetCount: 10, XPReward: 100},
 		{Code: "fifty-payments", Category: "payment", Name: "Полтинник", Description: "50 оплат улыбкой", TargetCount: 50, XPReward: 300},
+		{Code: "gourmet", Category: "cafe_payment", Name: "Гурман", Description: "3 оплаты в кафе за неделю", TargetCount: 3, XPReward: 100},
 		{Code: "hundred-payments", Category: "payment", Name: "Сотня улыбок", Description: "100 оплат улыбкой", TargetCount: 100, XPReward: 300},
 		{Code: "week-streak", Category: "streak", Name: "Серия", Description: "7 дней подряд", TargetCount: 7, XPReward: 200},
 		{Code: "two-weeks", Category: "streak", Name: "Две недели подряд", Description: "14 дней без пропусков", TargetCount: 14, XPReward: 200},

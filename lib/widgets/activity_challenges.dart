@@ -61,7 +61,7 @@ class _ActivityChallengesState extends State<ActivityChallenges> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _FilterChips(filter: widget.filter, onChanged: widget.onFilterChanged),
+      _ChallengeTabs(filter: widget.filter, onChanged: widget.onFilterChanged),
       Expanded(
         child: FutureBuilder<List<Challenge>>(
           future: _future,
@@ -135,39 +135,98 @@ class _ActivityChallengesState extends State<ActivityChallenges> {
   );
 }
 
-class _FilterChips extends StatelessWidget {
+class _ChallengeTabs extends StatefulWidget {
   final int filter;
   final ValueChanged<int> onChanged;
-  const _FilterChips({required this.filter, required this.onChanged});
-
-  static const _tabs = [(1, 'Доступные'), (0, 'Активные'), (2, 'Завершённые')];
+  const _ChallengeTabs({required this.filter, required this.onChanged});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-    child: Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final (i, label) in _tabs)
-          ChoiceChip(
-            label: Text(label),
-            selected: filter == i,
-            showCheckmark: false,
-            selectedColor: HomeColors.sberGreen,
-            backgroundColor: Colors.white,
-            side: BorderSide.none,
-            shape: const StadiumBorder(),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            labelStyle: TextStyle(
-              fontSize: 14,
-              color: filter == i ? Colors.white : HomeColors.textPrimary,
+  State<_ChallengeTabs> createState() => _ChallengeTabsState();
+}
+
+class _ChallengeTabsState extends State<_ChallengeTabs>
+    with TickerProviderStateMixin {
+  static const _tabs = [(1, 'Доступные'), (0, 'Активные'), (2, 'Завершённые')];
+  TabController? _controller;
+
+  int get _index => _tabs.indexWhere((tab) => tab.$1 == widget.filter);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+    if (_controller?.animationDuration == duration) return;
+    _controller?.dispose();
+    _controller = TabController(
+      length: _tabs.length,
+      initialIndex: _index,
+      animationDuration: duration,
+      vsync: this,
+    );
+  }
+
+  @override
+  void didUpdateWidget(_ChallengeTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.filter != oldWidget.filter) _controller!.animateTo(_index);
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scrollable = MediaQuery.textScalerOf(context).scale(14) > 18;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: TabBar(
+        controller: _controller,
+        isScrollable: scrollable,
+        tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
+        dividerHeight: 0,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicatorAnimation: TabIndicatorAnimation.linear,
+        indicatorPadding: const EdgeInsets.symmetric(
+          horizontal: 2,
+          vertical: 4,
+        ),
+        indicator: const ShapeDecoration(
+          color: HomeColors.sberGreen,
+          shape: StadiumBorder(),
+        ),
+        splashBorderRadius: BorderRadius.circular(24),
+        labelPadding: EdgeInsets.symmetric(horizontal: scrollable ? 16 : 4),
+        labelStyle: const TextStyle(
+          fontSize: 14,
+          height: 1.1,
+          fontWeight: FontWeight.w600,
+        ),
+        labelColor: Colors.white,
+        unselectedLabelColor: HomeColors.textPrimary,
+        tabs: [
+          for (final (_, label) in _tabs)
+            Tab(
+              height: scrollable ? null : 48,
+              child: Text(
+                label,
+                maxLines: scrollable ? 1 : 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            onSelected: (_) => onChanged(i),
-          ),
-      ],
-    ),
-  );
+        ],
+        onTap: (index) {
+          final filter = _tabs[index].$1;
+          if (filter != widget.filter) widget.onChanged(filter);
+        },
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────
@@ -188,7 +247,7 @@ class _ChallengeCard extends StatelessWidget {
         ? const Color(0xFFADB4BC)
         : completed
         ? const Color(0xFF20B86A)
-        : widgetColor(c);
+        : challengePalette(c)?.$2 ?? const Color(0xFF3785FF);
 
     return Material(
       color: completed || expired ? Colors.white : const Color(0xFFF6F7F8),
@@ -292,14 +351,13 @@ class _ChallengeIcon extends StatelessWidget {
         begin: Alignment.bottomLeft,
         end: Alignment.topRight,
         colors: [
-          accent,
-          c.expired || c.completed
+          c.expired ? accent : challengePalette(c)?.$2 ?? accent,
+          c.expired
               ? Color.lerp(accent, Colors.white, .4)!
-              : switch (c.id) {
-                  'ch-cafe' => const Color(0xFF38E0C5),
-                  'ch-friday' => const Color(0xFFB994FF),
-                  _ => const Color(0xFF60B2FF),
-                },
+              : challengePalette(c)?.$3 ??
+                    (c.completed
+                        ? Color.lerp(accent, Colors.white, .4)!
+                        : const Color(0xFF60B2FF)),
         ],
       ),
       borderRadius: BorderRadius.circular(14),
@@ -558,15 +616,3 @@ class _FeaturedChallenge extends StatelessWidget {
     ),
   );
 }
-
-// ─────────────────────────────────────────────────
-// Helpers (shared with challenge_detail_page.dart)
-// ─────────────────────────────────────────────────
-
-Color widgetColor(Challenge c) => switch (c.id) {
-  'ch-coffee-streak' => const Color(0xFFFF862C),
-  'ch-cafe' => const Color(0xFF10AF25),
-  'ch-friday' => const Color(0xFF8F59FF),
-  'ch-level' => const Color(0xFF2E80FF),
-  _ => const Color(0xFF3785FF),
-};

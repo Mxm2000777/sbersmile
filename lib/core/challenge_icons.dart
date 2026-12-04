@@ -13,6 +13,23 @@ const challengeIcons = {
   'medal': ('Медаль', Icons.workspace_premium_outlined),
 };
 
+const challengeIconColors = {
+  'blue': ('Синий', Color(0xFF2E80FF), Color(0xFF60B2FF)),
+  'green': ('Зелёный', Color(0xFF10AF25), Color(0xFF38E0C5)),
+  'purple': ('Фиолетовый', Color(0xFF8F59FF), Color(0xFFB994FF)),
+  'orange': ('Оранжевый', Color(0xFFFF862C), Color(0xFFFFBA78)),
+};
+
+(String, Color, Color)? challengePalette(Challenge challenge) =>
+    challengeIconColors[challenge.iconColor] ??
+    switch (challenge.id) {
+      'ch-coffee-streak' => challengeIconColors['orange'],
+      'ch-cafe' => challengeIconColors['green'],
+      'ch-friday' => challengeIconColors['purple'],
+      'ch-level' => challengeIconColors['blue'],
+      _ => null,
+    };
+
 IconData challengeIcon(Challenge challenge) =>
     challengeIcons[challenge.icon]?.$2 ??
     switch (challenge.id) {

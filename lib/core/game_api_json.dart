@@ -163,6 +163,7 @@ abstract final class GameApiJson {
       description: data.string('description'),
       emoji: data.optionalString('emoji') ?? '🏁',
       icon: data.optionalString('icon'),
+      iconColor: data.optionalString('icon_color'),
       progress: data.progress,
       joined: data.boolean('joined'),
       xpReward: data.integer('xp_reward'),

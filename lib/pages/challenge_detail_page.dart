@@ -46,6 +46,7 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
   @override
   Widget build(BuildContext context) {
     final c = widget.challenge;
+    final palette = challengePalette(c);
     final expired = c.expired;
     final active = _joined && !expired;
     final progress = c.progress;
@@ -78,7 +79,10 @@ class _ChallengeDetailPageState extends State<ChallengeDetailPage> {
                             end: Alignment.topRight,
                             colors: expired
                                 ? const [Color(0xFFADB4BC), Color(0xFF858C94)]
-                                : const [Color(0xFF255EEE), Color(0xFF60AEFA)],
+                                : [
+                                    palette?.$2 ?? const Color(0xFF255EEE),
+                                    palette?.$3 ?? const Color(0xFF60AEFA),
+                                  ],
                           ),
                         ),
                         child: Column(

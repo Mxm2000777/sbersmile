@@ -4,9 +4,36 @@ import 'package:hti8/core/app_router.dart';
 import 'package:hti8/core/game_service.dart';
 import 'package:hti8/core/mock_game_service.dart';
 import 'package:hti8/main.dart';
+import 'package:hti8/pages/activity_page.dart';
 import 'package:hti8/pages/challenge_detail_page.dart';
 
 void main() {
+  testWidgets('Challenge tabs move immediately with reduced motion', (
+    tester,
+  ) async {
+    final previous = GameService.instance;
+    GameService.instance = MockGameService();
+    addTearDown(() => GameService.instance = previous);
+
+    Widget activity({required bool reduceMotion}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: const ActivityPage(showAvailable: true),
+      ),
+    );
+
+    await tester.pumpWidget(activity(reduceMotion: false));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(activity(reduceMotion: true));
+    await tester.tap(find.widgetWithText(Tab, 'Завершённые'));
+    await tester.pump();
+
+    final tabs = tester.widget<TabBar>(find.byType(TabBar));
+    expect(tabs.controller!.animation!.value, 2);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Joining and returning refreshes challenges without setState errors',
     (tester) async {
@@ -34,7 +61,11 @@ void main() {
       // Only the featured banner remains; the joined card is now active.
       expect(find.text('Улыбка на все случаи'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Завершённые'));
+      final tabs = tester.widget<TabBar>(find.byType(TabBar));
+      await tester.tap(find.widgetWithText(Tab, 'Завершённые'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(tabs.controller!.animation!.value, inExclusiveRange(0, 2));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Первые шаги'));
       await tester.pumpAndSettle();
@@ -49,14 +80,9 @@ void main() {
       expect(find.text('2 из 4'), findsOneWidget);
       await tester.tap(find.text('Смотреть доступные челленджи'));
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Доступные'))
-            .selected,
-        isTrue,
-      );
+      expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Активные'));
+      await tester.tap(find.widgetWithText(Tab, 'Активные'));
       await tester.pumpAndSettle();
       expect(find.text('Улыбка на все случаи'), findsOneWidget);
       await tester.tap(find.text('Улыбка на все случаи'));

@@ -3,41 +3,90 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0e1b14">
-  <meta name="description" content="Сберсмайл — мобильное приложение с челленджами и наградами за оплату улыбкой.">
-  <title>Сберсмайл</title>
+  <meta name="theme-color" content="#eff1f4">
+  <meta name="description" content="Сберсмайл — приложение для Android с достижениями, челленджами и наградами за оплату улыбкой.">
+  <title>Сберсмайл — награды за оплату улыбкой</title>
   <link rel="icon" type="image/png" href="/landing/app-icon.png">
   <link rel="stylesheet" href="/landing/style.css">
   <script type="module" src="/landing/main.js"></script>
 </head>
 <body>
-  <header class="frame site-header">
-    <a class="brand" href="/" aria-label="Сберсмайл — главная">
-      <img class="brand-icon" src="/landing/app-icon.png" alt="" width="42" height="42">
-      <img class="wordmark" src="/landing/wordmark.png" alt="" width="720" height="241">
-    </a>
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand" href="/" aria-label="Сберсмайл — главная">
+        <img src="/landing/wordmark.png" alt="" width="720" height="241">
+      </a>
+      <nav aria-label="Разделы сайта">
+        <a href="#features">Возможности</a>
+        <a class="nav-install" href="#install">Установка</a>
+      </nav>
+    </div>
   </header>
+
   <main class="frame">
     <section class="hero" aria-labelledby="headline">
-      <div>
-        <h1 id="headline">Улыбайся. <span>Получай награды.</span></h1>
-        <p class="intro">Оплачивай улыбкой, выполняй челленджи и открывай достижения в приложении «Сберсмайл».</p>
-        <a id="download" class="download" href="/sbersmile.apk" download hidden>Скачать приложение (.apk)</a>
-        <p id="download-status" class="status" role="status">Android-версия готовится к выпуску.</p>
-      </div>
-      <div class="showcase">
-        <img class="mascot" src="/landing/sbercat.png" alt="Кот, талисман приложения «Сберсмайл»" width="503" height="643" fetchpriority="high">
-        <div class="phone">
-          <img src="/landing/app-preview.png" alt="Макет главного экрана с уровнем и активным челленджем" width="390" height="1347">
+      <div class="hero-copy">
+        <h1 id="headline">Награды за<br>оплату <span>улыбкой</span></h1>
+        <p class="intro">Копи опыт за оплаты, выполняй челленджи и открывай промокоды в приложении «Сберсмайл».</p>
+        <div class="download-row">
+          <a class="download" href="/sbersmile.apk" data-download download hidden>Скачать APK для Android <span aria-hidden="true">↓</span></a>
+          <p class="download-status" data-download-status role="status">Проверяем доступность APK…</p>
+          <noscript><a class="download" href="/sbersmile.apk" download>Скачать APK для Android</a></noscript>
+          <a class="secondary-link" href="#features">Что умеет приложение <span aria-hidden="true">↘</span></a>
         </div>
       </div>
+      <div class="showcase">
+        <img class="mascot" src="/landing/sbercat.png" alt="" width="503" height="643">
+        <figure class="phone">
+          <img src="/landing/app-preview.png" alt="Макет главного экрана Сберсмайла с уровнем и серией оплат" width="390" height="1347" fetchpriority="high">
+        </figure>
+      </div>
     </section>
-    <section class="features" aria-label="Возможности приложения">
-      <article><h2>Челленджи</h2><p>Выбирай задания и следи, как каждая оплата приближает тебя к цели.</p></article>
-      <article><h2>Уровни и достижения</h2><p>Копи опыт и поддерживай серию оплат, чтобы открывать достижения.</p></article>
-      <article><h2>Награды</h2><p>Открывай промокоды и проверяй баланс привязанной карты UDS.</p></article>
+
+    <section class="features" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Возможности приложения</h2>
+      <div class="feature-grid">
+        <article class="feature">
+          <h3>Оплаты, уровни и серии</h3>
+          <p>После оплаты посмотри сумму, начисленный XP и новые достижения. Следи за уровнем и днями с оплатами в календаре серии.</p>
+        </article>
+        <article class="feature">
+          <h3>Челленджи и достижения</h3>
+          <p>Выбирай челленджи на время, следи за своей целью и открывай достижения. Например, «Полтинник» за 50 оплат улыбкой.</p>
+        </article>
+        <article class="feature">
+          <h3>Промокоды и UDS</h3>
+          <p>Открывай промокоды за челленджи с наградой. Привяжи карту UDS по коду, чтобы проверять баланс баллов.</p>
+        </article>
+        <article class="feature">
+          <h3>Рейтинг участников</h3>
+          <p>Сравнивай свой XP с результатами других участников. Добавь фото в профиль, чтобы оно было видно в рейтинге при открытом профиле.</p>
+        </article>
+        <article class="feature">
+          <h3>Карта в Якутске</h3>
+          <p>Посмотри точки оплаты улыбкой на демо-карте Якутска. Карта на данных OpenStreetMap доступна офлайн.</p>
+        </article>
+        <article class="feature">
+          <h3>Чат с GigaChat</h3>
+          <p>Открывай чат с главного экрана приложения. Можно спросить про уровни и серии или придумать, с какого челленджа начать.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="install" id="install" aria-labelledby="install-title">
+      <div>
+        <h2 id="install-title">Установка на Android</h2>
+        <p>Скачай APK, открой файл и следуй подсказкам Android. После установки войди или создай аккаунт.</p>
+        <p class="demo-note">В демо-стенде тестовые оплаты обновляют игровой прогресс без списания денег.</p>
+      </div>
+      <div class="install-action">
+        <a class="download" href="/sbersmile.apk" data-download download hidden>Скачать APK для Android <span aria-hidden="true">↓</span></a>
+        <p class="download-status" data-download-status>Проверяем доступность APK…</p>
+        <noscript><a class="download" href="/sbersmile.apk" download>Скачать APK для Android</a></noscript>
+      </div>
     </section>
   </main>
+
   <footer class="frame">Демо-проект «Сберсмайл»</footer>
 </body>
 </html>

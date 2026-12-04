@@ -1,18 +1,25 @@
 async function showAndroidDownload(): Promise<void> {
-  const download = document.querySelector<HTMLAnchorElement>('#download');
-  const status = document.getElementById('download-status');
-  if (!download || !status) return;
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-download]');
+  const statuses = document.querySelectorAll<HTMLElement>('[data-download-status]');
+  if (!links.length) return;
 
   try {
-    const response = await fetch(download.href, { method: 'HEAD', cache: 'no-store' });
+    const response = await fetch(links[0].href, {
+      method: 'HEAD',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    });
     const disposition = response.headers.get('Content-Disposition') ?? '';
     if (response.ok && disposition.toLowerCase().startsWith('attachment')) {
-      download.hidden = false;
-      status.hidden = true;
+      for (const link of links) link.hidden = false;
+      for (const status of statuses) status.hidden = true;
+      return;
     }
   } catch {
-    // Keep the release status visible if the server cannot be reached.
+    // Report unavailable builds and network failures in the same place.
   }
+
+  for (const status of statuses) status.textContent = 'APK пока недоступен. Попробуйте позже.';
 }
 
 void showAndroidDownload();

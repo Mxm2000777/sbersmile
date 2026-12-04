@@ -181,53 +181,71 @@ class _XpCard extends StatelessWidget {
   final PaymentResult result;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const _Badge(Icons.bolt_outlined, HomeColors.sberGreen),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '+${result.xpGained} XP',
-                    style: const TextStyle(
-                      color: HomeColors.sberGreen,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final targetXp = result.xpToNextLevel.clamp(1, double.infinity);
+    final progress = (result.xp / targetXp).clamp(0.0, 1.0);
+    final previousProgress = ((result.xp - result.xpGained) / targetXp).clamp(
+      0.0,
+      1.0,
+    );
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const _Badge(Icons.bolt_outlined, HomeColors.sberGreen),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '+${result.xpGained} XP',
+                      style: const TextStyle(
+                        color: HomeColors.sberGreen,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Уровень ${result.level} · ${result.xp} / '
-                    '${result.xpToNextLevel} XP',
-                  ),
-                ],
+                    Text(
+                      'Уровень ${result.level} · ${result.xp} / '
+                      '${result.xpToNextLevel} XP',
+                    ),
+                  ],
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (reduceMotion || previousProgress == progress)
+            _progressIndicator(progress)
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: previousProgress, end: progress),
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => _progressIndicator(value),
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        LinearProgressIndicator(
-          value: (result.xp / result.xpToNextLevel.clamp(1, double.infinity))
-              .clamp(0, 1)
-              .toDouble(),
-          color: HomeColors.sberGreen,
-          backgroundColor: const Color(0xFFE0F3E4),
-          borderRadius: BorderRadius.circular(8),
-          minHeight: 8,
-          semanticsLabel: 'Прогресс уровня',
-        ),
-      ],
-    ),
+        ],
+      ),
+    );
+  }
+
+  Widget _progressIndicator(double value) => LinearProgressIndicator(
+    value: value,
+    color: HomeColors.sberGreen,
+    backgroundColor: const Color(0xFFE0F3E4),
+    borderRadius: BorderRadius.circular(8),
+    minHeight: 8,
+    semanticsLabel: 'Прогресс уровня',
   );
 }
 
@@ -238,6 +256,7 @@ class _ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final rows = [
       (
         icon: Icons.local_fire_department_outlined,
@@ -257,18 +276,21 @@ class _ResultCard extends StatelessWidget {
         children: [
           for (final (index, row) in rows.indexed) ...[
             if (index > 0) const Divider(height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: _Badge(row.icon, row.color),
-              title: Text(
-                row.title,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(row.subtitle),
-              trailing: const Icon(
-                Icons.check_circle,
-                color: HomeColors.sberGreen,
-                size: 22,
+            _RevealResult(
+              animated: index > 0 && !reduceMotion,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: _Badge(row.icon, row.color),
+                title: Text(
+                  row.title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(row.subtitle),
+                trailing: const Icon(
+                  Icons.check_circle,
+                  color: HomeColors.sberGreen,
+                  size: 22,
+                ),
               ),
             ),
           ],
@@ -301,6 +323,32 @@ class _ResultCard extends StatelessWidget {
         subtitle: item.title,
       ),
     };
+  }
+}
+
+class _RevealResult extends StatelessWidget {
+  const _RevealResult({required this.animated, required this.child});
+
+  final bool animated;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animated) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 380),
+      curve: const Interval(.2, 1, curve: Curves.easeOutCubic),
+      child: child,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        alwaysIncludeSemantics: true,
+        child: Transform.translate(
+          offset: Offset(0, 6 * (1 - value)),
+          child: child,
+        ),
+      ),
+    );
   }
 }
 

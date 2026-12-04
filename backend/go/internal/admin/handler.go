@@ -125,6 +125,7 @@ type createChallengeReq struct {
 	Category    string `json:"category"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
+	IconColor   string `json:"icon_color"`
 	TargetCount int    `json:"target_count"`
 	XPReward    int    `json:"xp_reward"`
 	HasReward   bool   `json:"has_reward"`
@@ -140,6 +141,9 @@ func (h *Handler) CreateChallenge(c fiber.Ctx) error {
 	}
 	if req.Code == "" || req.Category == "" || req.Name == "" {
 		return fiber.NewError(fiber.StatusBadRequest, "code, category, name required")
+	}
+	if !models.ValidChallengeIconColor(req.IconColor) {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid challenge icon color")
 	}
 	starts, err := time.Parse(time.RFC3339, req.StartsAt)
 	if err != nil {
@@ -157,6 +161,7 @@ func (h *Handler) CreateChallenge(c fiber.Ctx) error {
 		Category:    req.Category,
 		Name:        req.Name,
 		Description: req.Description,
+		IconColor:   req.IconColor,
 		TargetCount: req.TargetCount,
 		XPReward:    req.XPReward,
 		HasReward:   req.HasReward,

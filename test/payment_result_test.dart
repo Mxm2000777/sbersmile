@@ -61,7 +61,21 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: PaymentResultPage(result: payment)),
     );
+    double? progress() => tester
+        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+        .value;
+    expect(progress(), closeTo(450 / 900, .001));
+    expect(find.textContaining('456,50 ₽'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Продолжить'))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(progress(), inExclusiveRange(450 / 900, 500 / 900));
     await tester.pumpAndSettle();
+    expect(progress(), closeTo(500 / 900, .001));
 
     expect(find.textContaining('456,50 ₽'), findsOneWidget);
     expect(find.text('+50 XP'), findsOneWidget);
@@ -71,6 +85,26 @@ void main() {
     expect(find.text('Челлендж «Неделя улыбок»'), findsOneWidget);
     expect(find.text('Промокод на такси'), findsOneWidget);
     expect(find.text('Посмотреть награду'), findsOneWidget);
+  });
+
+  testWidgets('Reduced motion immediately shows the final XP and highlights', (
+    tester,
+  ) async {
+    final payment = GameApiJson.paymentResult(_response);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: PaymentResultPage(result: payment),
+        ),
+      ),
+    );
+    final progress = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(progress.value, closeTo(500 / 900, .001));
+    expect(find.text('Достижение «Десять улыбок»'), findsOneWidget);
+    expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
   });
 }
 

@@ -125,7 +125,7 @@ abstract final class AppTheme {
 
 /// Локальная палитра светлой темы главной страницы (как на макете SberSmile)
 abstract final class HomeColors {
-  static const designBackground = Color(0xFFF0F1F4);
+  static const designBackground = Color(0xFFFFFFFF);
   static const homeCardGradient = LinearGradient(
     colors: [Color(0xFF98CC49), Color(0xFF259F34)],
     begin: Alignment.bottomLeft,

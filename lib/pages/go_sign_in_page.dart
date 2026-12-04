@@ -263,6 +263,95 @@ class _GoSignInPageState extends State<GoSignInPage> {
     super.dispose();
   }
 
+  void _openForm({required bool register}) {
+    setState(() {
+      _showForm = true;
+      _register = register;
+      _message = null;
+    });
+  }
+
+  Widget _authForm() => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _backToOptions();
+    },
+    child: SignInLayout(
+      title: _register ? 'Создать аккаунт' : 'Вход в Сберсмайл',
+      description: _register
+          ? 'Укажите имя и почту, чтобы создать профиль.'
+          : 'Введите логин или почту и пароль.',
+      icon: _register ? Icons.person_add_alt_outlined : Icons.lock_outline,
+      showBack: true,
+      onBack: _busy ? null : _backToOptions,
+      children: [
+        if (_register)
+          TextField(
+            controller: _name,
+            enabled: !_busy,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'Имя'),
+          ),
+        TextField(
+          controller: _email,
+          enabled: !_busy,
+          keyboardType: _register
+              ? TextInputType.emailAddress
+              : TextInputType.text,
+          textInputAction: TextInputAction.next,
+          autocorrect: false,
+          decoration: InputDecoration(
+            labelText: _register ? 'Почта' : 'Логин или почта',
+            hintText: _register ? 'name@example.com' : null,
+          ),
+        ),
+        TextField(
+          controller: _password,
+          enabled: !_busy,
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _signIn(),
+          decoration: InputDecoration(
+            labelText: 'Пароль',
+            helperText: _register ? 'Не меньше 8 символов' : null,
+          ),
+        ),
+        if (_message case final message?)
+          Semantics(
+            liveRegion: true,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFECEC),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                message,
+                style: const TextStyle(color: Color(0xFF891D22)),
+              ),
+            ),
+          ),
+        FilledButton(
+          onPressed: _busy ? null : _signIn,
+          child: Text(
+            _busy
+                ? 'Подождите…'
+                : _register
+                ? 'Зарегистрироваться'
+                : 'Войти',
+          ),
+        ),
+        TextButton(
+          onPressed: _busy ? null : () => _openForm(register: !_register),
+          child: Text(_register ? 'У меня есть аккаунт' : 'Регистрация'),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => _api != null
       ? widget.app
@@ -272,106 +361,13 @@ class _GoSignInPageState extends State<GoSignInPage> {
           debugShowCheckedModeBanner: false,
           home: _restoring
               ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-              : !_showForm
-              ? Scaffold(
-                  backgroundColor: HomeColors.designBackground,
-                  body: Builder(
-                    builder: (context) => SignInOptions(
-                      onCard: () => _cardInfo(context),
-                      onLogin: () => setState(() => _showForm = true),
-                    ),
-                  ),
-                )
-              : PopScope(
-                  canPop: false,
-                  onPopInvokedWithResult: (didPop, _) {
-                    if (!didPop) _backToOptions();
-                  },
-                  child: Scaffold(
-                    appBar: AppBar(
-                      title: const Text('Сберсмайл'),
-                      leading: IconButton(
-                        tooltip: 'Назад',
-                        onPressed: _busy ? null : _backToOptions,
-                        icon: const Icon(Icons.arrow_back),
-                      ),
-                    ),
-                    body: SafeArea(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: ListView(
-                            shrinkWrap: true,
-                            padding: const EdgeInsets.all(24),
-                            children: [
-                              if (_register)
-                                TextField(
-                                  controller: _name,
-                                  enabled: !_busy,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Имя',
-                                  ),
-                                ),
-                              TextField(
-                                controller: _email,
-                                enabled: !_busy,
-                                keyboardType: _register
-                                    ? TextInputType.emailAddress
-                                    : TextInputType.text,
-                                decoration: InputDecoration(
-                                  labelText: _register
-                                      ? 'Почта'
-                                      : 'Логин или почта',
-                                ),
-                              ),
-                              TextField(
-                                controller: _password,
-                                enabled: !_busy,
-                                obscureText: true,
-                                autocorrect: false,
-                                enableSuggestions: false,
-                                onSubmitted: (_) => _signIn(),
-                                decoration: const InputDecoration(
-                                  labelText: 'Пароль',
-                                ),
-                              ),
-                              if (_message case final message?)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 16),
-                                  child: Semantics(
-                                    liveRegion: true,
-                                    child: Text(message),
-                                  ),
-                                ),
-                              const SizedBox(height: 24),
-                              FilledButton(
-                                onPressed: _busy ? null : _signIn,
-                                child: Text(
-                                  _busy
-                                      ? 'Подождите…'
-                                      : _register
-                                      ? 'Создать аккаунт'
-                                      : 'Войти',
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(() {
-                                        _register = !_register;
-                                        _message = null;
-                                      }),
-                                child: Text(
-                                  _register
-                                      ? 'У меня есть аккаунт'
-                                      : 'Регистрация',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+              : _showForm
+              ? _authForm()
+              : Builder(
+                  builder: (context) => SignInOptions(
+                    onCard: () => _cardInfo(context),
+                    onLogin: () => _openForm(register: false),
+                    onRegister: () => _openForm(register: true),
                   ),
                 ),
         );
