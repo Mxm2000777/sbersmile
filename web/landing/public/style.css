@@ -81,18 +81,21 @@ h3 { font-size: 1.15rem; letter-spacing: -.018em; }
 }
 .mascot { display: block; width: 100%; max-width: 232px; height: auto; }
 .phone {
+  position: relative;
   width: 100%;
-  max-width: 172px;
-  aspect-ratio: 9 / 17;
+  max-width: 220px;
+  aspect-ratio: 530 / 780;
   margin: 0;
-  padding: 5px;
   overflow: hidden;
-  border: 1px solid #ccd8cf;
-  border-radius: 18px;
-  background: white;
-  box-shadow: 0 12px 28px #204a2d24;
 }
-.phone img { display: block; width: 100%; height: auto; border-radius: 13px 13px 0 0; }
+.phone img {
+  /* Frame the handset within the PNG's transparent margins. */
+  position: absolute;
+  width: 176.42%;
+  height: auto;
+  left: -59.06%;
+  top: -23.85%;
+}
 
 .features { margin-block: clamp(32px, 6vw, 64px) clamp(24px, 4vw, 44px); }
 .feature-grid {
