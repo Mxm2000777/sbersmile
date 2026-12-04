@@ -12,11 +12,51 @@ import '../core/go_game.dart';
 import '../core/http_game_service.dart';
 import '../core/models.dart';
 import '../widgets/sign_in_options.dart';
+import 'profile_pin_page.dart';
 
 class GoSignInPage extends StatefulWidget {
   const GoSignInPage({super.key, required this.app});
 
   final Widget app;
+
+  static VoidCallback? configurePin(BuildContext context, String name) {
+    final session = context.findAncestorStateOfType<_GoSignInPageState>();
+    final key = session?._storedSessionKey;
+    if (session == null || key == null) return null;
+    return () async {
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => ProfilePinPage(
+            name: name,
+            setup: true,
+            submit: (pin) async {
+              final token = session._activeToken;
+              if (token == null ||
+                  session._storedSessionKey != key ||
+                  !session._isCurrentToken(token)) {
+                return 'Сессия истекла. Войдите по логину.';
+              }
+              await _GoSignInPageState._storage.write(
+                key: key,
+                value: jsonEncode({
+                  'token': token,
+                  'subject': session._claim(token, 'sub'),
+                  'pin': pin,
+                  'name': name,
+                  'attempts': 0,
+                }),
+              );
+              return null;
+            },
+          ),
+        ),
+      );
+      if (saved == true && context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('PIN-код сохранён')));
+      }
+    };
+  }
 
   static VoidCallback? signOutAction(BuildContext context) {
     final session = context.findAncestorStateOfType<_GoSignInPageState>();
@@ -50,6 +90,8 @@ class _GoSignInPageState extends State<GoSignInPage> {
   final _initialService = GameService.instance;
   HttpGameService? _api;
   String? _storedSessionKey;
+  String? _activeToken;
+  Map<String, dynamic>? _locked;
   bool _restoring = true;
   bool _endingSession = false;
   bool _register = false;
@@ -65,19 +107,23 @@ class _GoSignInPageState extends State<GoSignInPage> {
 
   String _sessionKey(Uri baseUrl) => 'sbersmile.player-session.v1:$baseUrl';
 
-  bool _isCurrentToken(String token) {
+  Object? _claim(String token, String name) {
     try {
       final parts = token.split('.');
-      if (parts.length != 3) return false;
+      if (parts.length != 3) return null;
       final payload = jsonDecode(
         utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
       );
-      final expiration = payload is Map ? payload['exp'] : null;
-      return expiration is int &&
-          expiration > DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      return payload is Map ? payload[name] : null;
     } on FormatException {
-      return false;
+      return null;
     }
+  }
+
+  bool _isCurrentToken(String token) {
+    final expiration = _claim(token, 'exp');
+    return expiration is int &&
+        expiration > DateTime.now().millisecondsSinceEpoch ~/ 1000;
   }
 
   Future<void> _restoreSession() async {
@@ -85,8 +131,14 @@ class _GoSignInPageState extends State<GoSignInPage> {
       if (kIsWeb) return;
       final baseUrl = goApiUri();
       final key = _sessionKey(baseUrl);
-      final token = await _storage.read(key: key);
-      if (!mounted || token == null) return;
+      final stored = await _storage.read(key: key);
+      if (!mounted || stored == null) return;
+      if (stored.startsWith('{')) {
+        final record = jsonDecode(stored) as Map<String, dynamic>;
+        _locked = record;
+        return;
+      }
+      final token = stored;
       if (_isCurrentToken(token)) {
         _startSession(baseUrl, token, storedKey: key);
       } else {
@@ -109,6 +161,8 @@ class _GoSignInPageState extends State<GoSignInPage> {
       ),
     );
     _storedSessionKey = storedKey;
+    _activeToken = token;
+    _locked = null;
     GameService.instance = _api = api;
   }
 
@@ -118,7 +172,14 @@ class _GoSignInPageState extends State<GoSignInPage> {
     try {
       if (_storedSessionKey case final key?) {
         try {
-          await _storage.delete(key: key);
+          final stored = message == null ? null : await _storage.read(key: key);
+          if (stored != null && stored.startsWith('{')) {
+            final record = jsonDecode(stored) as Map<String, dynamic>;
+            record['token'] = '';
+            await _storage.write(key: key, value: jsonEncode(record));
+          } else {
+            await _storage.delete(key: key);
+          }
         } catch (_) {
           if (message == null) rethrow;
         }
@@ -130,6 +191,7 @@ class _GoSignInPageState extends State<GoSignInPage> {
       setState(() {
         _api = null;
         _storedSessionKey = null;
+        _activeToken = null;
         _register = false;
         _showForm = message != null;
         _message = message;
@@ -149,21 +211,58 @@ class _GoSignInPageState extends State<GoSignInPage> {
     });
   }
 
-  Future<void> _cardInfo(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Вход по номеру карты'),
-      content: const Text(
-        'Вход по карте пока недоступен. Используйте почту и пароль.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Закрыть'),
+  Future<void> _cardInfo(BuildContext context) async {
+    final record = _locked;
+    if (record != null) {
+      final baseUrl = goApiUri();
+      final key = _sessionKey(baseUrl);
+      final token = record['token'] as String;
+      final unlocked = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => ProfilePinPage(
+            name: record['name'] as String,
+            submit: (pin) async {
+              if (!_isCurrentToken(token) || (record['attempts'] as int) >= 5) {
+                return 'Войдите по логину и паролю.';
+              }
+              final correct = pin == record['pin'];
+              record['attempts'] = correct
+                  ? 0
+                  : (record['attempts'] as int) + 1;
+              await _storage.write(key: key, value: jsonEncode(record));
+              if (correct) return null;
+              final left = 5 - (record['attempts'] as int);
+              return left == 0
+                  ? 'Попытки закончились. Войдите по логину.'
+                  : 'Неверный PIN. Осталось попыток: $left';
+            },
+          ),
         ),
-      ],
-    ),
-  );
+      );
+      if (!mounted) return;
+      if (unlocked == true && _isCurrentToken(token)) {
+        setState(() => _startSession(baseUrl, token, storedKey: key));
+      } else if (unlocked == false) {
+        _openForm(register: false);
+      }
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Вход по номеру карты'),
+        content: const Text(
+          'Войдите по логину и задайте PIN-код в настройках профиля на этом устройстве.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _signIn() async {
     if (_busy) return;
@@ -209,7 +308,20 @@ class _GoSignInPageState extends State<GoSignInPage> {
       if (!kIsWeb) {
         final key = _sessionKey(baseUrl);
         try {
-          await _storage.write(key: key, value: token);
+          final stored = await _storage.read(key: key);
+          var next = token;
+          if (stored != null && stored.startsWith('{')) {
+            final record = jsonDecode(stored) as Map<String, dynamic>;
+            final subject = _claim(token, 'sub');
+            if (subject is String &&
+                subject.isNotEmpty &&
+                record['subject'] == subject) {
+              record['token'] = token;
+              record['attempts'] = 0;
+              next = jsonEncode(record);
+            }
+          }
+          await _storage.write(key: key, value: next);
           storedKey = key;
         } catch (error) {
           debugPrint('Could not save player session: ${error.runtimeType}');
@@ -363,11 +475,13 @@ class _GoSignInPageState extends State<GoSignInPage> {
               ? const Scaffold(body: Center(child: CircularProgressIndicator()))
               : _showForm
               ? _authForm()
-              : Builder(
-                  builder: (context) => SignInOptions(
-                    onCard: () => _cardInfo(context),
-                    onLogin: () => _openForm(register: false),
-                    onRegister: () => _openForm(register: true),
+              : Scaffold(
+                  backgroundColor: const Color(0xFFF0F1F4),
+                  body: Builder(
+                    builder: (context) => SignInOptions(
+                      onCard: () => _cardInfo(context),
+                      onLogin: () => _openForm(register: false),
+                    ),
                   ),
                 ),
         );

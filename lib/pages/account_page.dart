@@ -352,6 +352,14 @@ class _AccountSettingsState extends State<_AccountSettings> {
                 onPressed: widget.onEdit,
                 child: const Text('Редактировать'),
               ),
+              if (GoSignInPage.configurePin(context, widget.account.name)
+                  case final configure?)
+                ListTile(
+                  leading: const Icon(Icons.pin_outlined),
+                  title: const Text('Задать или изменить PIN-код'),
+                  subtitle: const Text('Для входа на этом устройстве'),
+                  onTap: configure,
+                ),
               FilledButton(
                 onPressed: () => Navigator.pop(
                   context,
